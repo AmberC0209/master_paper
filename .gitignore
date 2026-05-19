@@ -1,0 +1,33 @@
+# 大型二进制文件
+*.pdf
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.blg
+*.bbl
+*.bcf
+*.run.xml
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# 编译输出
+thesis/build/
+thesis/*.pdf
+*.pdf
+
+# 临时文件
+*.tmp
+*.bak
