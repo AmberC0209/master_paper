@@ -1,0 +1,12 @@
+Dataset Distribution Report (v2.0 - Reorganized)
+Date: 2026-01-31T23:32:06.424299
+----------------------------------------
+DOTA&RSOD Train: 1885
+DOTA&RSOD Val: 472
+DOTA&RSOD Test: 300
+LoveDA Train: 2518
+LoveDA Val: 1669
+LoveDA Test: 1796
+AID Train: 1386
+AID Val: 396
+AID Test: 198

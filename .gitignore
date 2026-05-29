@@ -1,4 +1,4 @@
-# 大型二进制文件
+# LaTeX 编译产物
 *.pdf
 *.aux
 *.log
@@ -19,15 +19,31 @@ __pycache__/
 *.pyc
 *.pyo
 .ipynb_checkpoints/
+.venv/
+venv/
+*.egg-info/
 
 # macOS
 .DS_Store
+.~*          # Word/Excel 锁文件
+.$*.bkp      # draw.io 备份文件
 
-# 编译输出
-thesis/build/
-thesis/*.pdf
-*.pdf
+# 编辑器
+.idea/
+.vscode/
+*.swp
 
-# 临时文件
-*.tmp
-*.bak
+# 生成物（可由 compile.sh / to_word.sh 重建）
+output/thesis.pdf
+output/thesis.docx
+thesis/latex/*.pdf
+
+# 大体积数据集和模型权重
+**/*.pth
+**/*.bin
+**/*.ckpt
+**/*.pt
+experiment/code/*/datasets/
+experiment/code/*/work_dirs/
+experiment/code/*/output/checkpoints/
+experiment/code/*/logs/

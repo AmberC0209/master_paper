@@ -1,0 +1,129 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.6.6 Chrome/144.0.7559.236 Electron/40.8.4 Safari/537.36" version="29.6.6">
+  <diagram name="RSCoTr-Improved Architecture" id="0">
+    <mxGraphModel dx="1455" dy="1126" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="group_shared" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#999999;strokeWidth=1;dashed=1;dashPattern=8 4;fontFamily=Arial;fontSize=14;fontColor=#666666;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;" value="" vertex="1">
+          <mxGeometry height="130" width="685" x="592.5" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-33" edge="1" parent="1" source="backbone" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=light-dark(#656565, #ededed);" target="channelmap">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="backbone" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FD;strokeColor=#2C5F8A;strokeWidth=2;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;b style=&quot;font-family: Helvetica; font-size: 12px;&quot;&gt;&lt;font face=&quot;Times New Roman&quot; style=&quot;font-size: 18px;&quot;&gt;Swin-T Backbone&lt;/font&gt;&lt;/b&gt;&lt;div style=&quot;font-family: Helvetica; font-size: 12px;&quot;&gt;&lt;font color=&quot;#666666&quot; face=&quot;Georgia&quot;&gt;&lt;span style=&quot;font-size: 14px; text-wrap-mode: nowrap;&quot;&gt;分层特征提取&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="170" x="630" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="channelmap" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8D5F5;strokeColor=#6C3483;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;b&gt;&lt;font face=&quot;Times New Roman&quot; style=&quot;font-size: 18px;&quot;&gt;ChannelMapper&lt;/font&gt;&lt;/b&gt;&lt;div&gt;&lt;font color=&quot;#666666&quot; face=&quot;Georgia&quot;&gt;&lt;span style=&quot;text-wrap-mode: nowrap;&quot;&gt;通道对齐&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="150" x="860" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-29" edge="1" parent="1" source="encoder" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=light-dark(#656565, #ededed);" target="ctfim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="encoder" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5F5E3;strokeColor=#1E8449;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;b&gt;&lt;font face=&quot;Times New Roman&quot; style=&quot;font-size: 18px;&quot;&gt;Shared Encoder&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#666666&quot; face=&quot;Georgia&quot;&gt;&lt;span style=&quot;text-wrap-mode: nowrap;&quot;&gt;跨尺度融合&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="87.5" width="160" x="1070" y="386.25" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cm_enc" edge="1" parent="1" source="channelmap" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;fontSize=14;fontFamily=Arial;fontColor=#666666;" target="encoder" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-21" edge="1" parent="1" source="ctfim" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;strokeColor=light-dark(#656565, #ededed);" target="cls_head">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-22" edge="1" parent="1" source="ctfim" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;strokeColor=light-dark(#656565, #3e3e3e);" target="seg_head">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-23" edge="1" parent="1" source="ctfim" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;fontColor=light-dark(#666666, #ededed);strokeColor=light-dark(#656565, #ededed);" target="det_head">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ctfim" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDEBD0;strokeColor=#C44E52;strokeWidth=3;dashed=1;dashPattern=6 3;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;b&gt;&lt;font face=&quot;Times New Roman&quot; style=&quot;font-size: 18px;&quot;&gt;CTFIM&lt;/font&gt;&lt;/b&gt;&lt;div&gt;&lt;div&gt;&lt;font style=&quot;color: light-dark(rgb(104, 104, 104), rgb(237, 237, 237));&quot;&gt;任务摘要生成、跨任务注意力交互、特征调制&lt;/font&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="85" width="587.5" x="631.25" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-26" edge="1" parent="1" source="seg_head" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=light-dark(#646464, #ededed);" target="out_seg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seg_head" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FADBD8;strokeColor=#922B21;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;b&gt;&lt;font face=&quot;Times New Roman&quot; style=&quot;font-size: 18px;&quot;&gt;Mask2Former Seg Head&lt;/font&gt;&lt;/b&gt;&lt;div&gt;&lt;font color=&quot;#666666&quot; face=&quot;Georgia&quot;&gt;&lt;span style=&quot;text-wrap-mode: nowrap;&quot;&gt;掩码生成&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="220" x="815" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-25" edge="1" parent="1" source="cls_head" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=light-dark(#646464, #ededed);" target="out_cls">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_head" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FADBD8;strokeColor=#922B21;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;b&gt;&lt;font face=&quot;Times New Roman&quot; style=&quot;font-size: 18px;&quot;&gt;MlvlCls Head&lt;/font&gt;&lt;/b&gt;&lt;div&gt;&lt;font color=&quot;#666666&quot; face=&quot;Georgia&quot;&gt;&lt;span style=&quot;text-wrap-mode: nowrap;&quot;&gt;全局聚合&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="180" x="597.5" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="out_det" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2C5F8A;strokeColor=#1B3A5C;fontFamily=Arial;fontSize=14;fontColor=#FFFFFF;verticalAlign=middle;" value="&lt;b&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;目标边界框&lt;/font&gt;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="40" width="110" x="1118.75" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="out_seg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2C5F8A;strokeColor=#1B3A5C;fontFamily=Arial;fontSize=14;fontColor=#FFFFFF;verticalAlign=middle;" value="&lt;b&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;语义分割掩码&lt;/font&gt;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="40" width="140" x="855" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="out_cls" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2C5F8A;strokeColor=#1B3A5C;fontFamily=Arial;fontSize=14;fontColor=#FFFFFF;verticalAlign=middle;" value="&lt;b&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;场景类别&lt;/font&gt;&lt;/b&gt;" vertex="1">
+          <mxGeometry height="40" width="110" x="632.5" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-41" edge="1" parent="1" source="loss_det" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=light-dark(#656565, #ededed);" target="uw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="loss_det" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FEF9E7;strokeColor=#B7950B;dashed=1;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 18px;&quot; face=&quot;Times New Roman&quot;&gt;&lt;b&gt;L&lt;sub style=&quot;&quot;&gt;det&lt;/sub&gt;: Focal + L1 + GIoUσ&lt;sub style=&quot;&quot;&gt;det&lt;/sub&gt;&lt;/b&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="240" x="1053.75" y="910" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-40" edge="1" parent="1" source="loss_seg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=light-dark(#656565, #ededed);" target="uw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="loss_seg" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FEF9E7;strokeColor=#B7950B;dashed=1;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 18px;&quot; face=&quot;Times New Roman&quot;&gt;&lt;b&gt;L&lt;sub style=&quot;&quot;&gt;seg&lt;/sub&gt;: CE + Diceσ&lt;sub style=&quot;&quot;&gt;seg&lt;/sub&gt;&lt;/b&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="175" x="837.5" y="910" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-39" edge="1" parent="1" source="loss_cls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=light-dark(#656565, #ededed);" target="uw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="loss_cls" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FEF9E7;strokeColor=#B7950B;dashed=1;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 18px;&quot; face=&quot;Times New Roman&quot;&gt;&lt;b&gt;L&lt;sub style=&quot;&quot;&gt;cls&lt;/sub&gt;: LabelSmooth CEσ&lt;sub style=&quot;&quot;&gt;cls&lt;/sub&gt;&lt;/b&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="220" x="577.5" y="910" as="geometry" />
+        </mxCell>
+        <mxCell id="e_odet_loss" edge="1" parent="1" source="out_det" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" target="loss_det">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_oseg_loss" edge="1" parent="1" source="out_seg" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" target="loss_seg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ocls_loss" edge="1" parent="1" source="out_cls" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" target="loss_cls">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-38" edge="1" parent="1" source="uw" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=light-dark(#636363, #ededed);" target="RSGsw0-baK-qgUQhiC3V-37">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uw" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDEBD0;strokeColor=#C44E52;strokeWidth=3;dashed=1;dashPattern=6 3;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;font face=&quot;Times New Roman&quot; style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;UW Dynamic Weighting&lt;/b&gt;&lt;br&gt;&lt;/font&gt;&lt;font color=&quot;#686868&quot;&gt;基于不确定性的动态加权&lt;/font&gt;&lt;font face=&quot;Times New Roman&quot; style=&quot;font-size: 18px;&quot;&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="90" width="590" x="630" y="1030" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-35" edge="1" parent="1" source="RSGsw0-baK-qgUQhiC3V-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=light-dark(#646464, #ededed);" target="backbone">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-5" parent="1" style="whiteSpace=wrap;html=1;aspect=fixed;fillColor=light-dark(#f5f5f5, #272727);" value="&lt;font face=&quot;Times New Roman&quot; style=&quot;font-size: 18px;&quot;&gt;&lt;b style=&quot;color: rgb(51, 51, 51);&quot;&gt;Image&lt;/b&gt;&lt;br&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="100" width="100" x="460" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-27" edge="1" parent="1" source="det_head" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=light-dark(#646464, #ededed);" target="out_det">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="det_head" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FADBD8;strokeColor=#922B21;fontFamily=Times New Roman;fontSize=14;verticalAlign=middle;" value="&lt;b&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;DINO Detection Head&lt;/font&gt;&lt;/b&gt;&lt;div&gt;&lt;font color=&quot;#666666&quot; face=&quot;Georgia&quot;&gt;&lt;span style=&quot;text-wrap-mode: nowrap;&quot;&gt;检测框回归&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="202.5" x="1072.5" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-24" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;span style=&quot;color: rgb(196, 78, 82); font-family: Arial; font-size: 14px; font-weight: 700; text-align: right;&quot;&gt;★ 本文改进&lt;/span&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="1122.5" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-36" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;span style=&quot;color: rgb(196, 78, 82); font-family: Arial; font-size: 14px; font-weight: 700; text-align: right;&quot;&gt;★ 本文改进&lt;/span&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="1130" y="1030" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-37" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FEF9E7;strokeColor=#B7950B;dashed=1;fontFamily=Arial;fontSize=14;verticalAlign=middle;" value="&lt;font face=&quot;Times New Roman&quot; style=&quot;&quot;&gt;&lt;b style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 18px;&quot;&gt;L&lt;/span&gt;&lt;span style=&quot;font-size: 15px;&quot;&gt;total&lt;/span&gt;&lt;/b&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="70" width="120" x="1300" y="1040" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-42" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;labelBackgroundColor=default;" value="&lt;font style=&quot;color: rgb(128, 128, 128); font-size: 18px;&quot;&gt;共享参数&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="90" x="1187.5" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-44" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#999999;strokeWidth=1;dashed=1;dashPattern=8 4;fontFamily=Arial;fontSize=14;fontColor=#666666;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;" value="" vertex="1">
+          <mxGeometry height="130" width="722.5" x="577.5" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="RSGsw0-baK-qgUQhiC3V-45" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;labelBackgroundColor=default;" value="&lt;font style=&quot;color: rgb(128, 128, 128); font-size: 18px;&quot;&gt;任务专享参数&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="130" x="1180" y="650" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

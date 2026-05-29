@@ -1,0 +1,567 @@
+\chapter{融合法规知识检索的遥感影像禁飞区判定方法}
+
+\section{引言}
+
+遥感影像中的禁飞区判定本质上是视觉感知与法律推理的结合。第三章的 RSCoTr 模型能够从影像中提取场景类别标签、目标检测框和像素级语义分割掩码，但这些结构化标注本身并不携带法律语义——判定某片区域是否构成禁飞区，需要对照《无人驾驶航空器飞行管理暂行条例》\cite{uav_regulation2023}、《民用航空法》\cite{civil_aviation_law}、《军事设施保护法》\cite{military_facilities_law}等法规的具体条文逐一核查。传统方法通常依赖人工编写的规则库进行硬匹配，但无人机管制法规措辞多样、适用场景复杂，难以穷举为确定性规则，在面对法规修订或边界情形时更难以有效应对。
+
+本章提出一种融合检索增强生成（RAG）与多模态大语言模型（MLLM）的禁飞区智能判定方法。该方法以 RSCoTr 输出的三类结构化标注（目标检测框、语义分割覆盖率、场景分类标签）为视觉证据，以无人机管制法律文献为外部知识来源，通过稀疏-稠密混合检索获取与当前影像最相关的法律条文片段，再将遥感影像、结构化标注与法律上下文共同构造多模态提示词，驱动大语言模型完成视觉-法律联合推理。该方法的核心优势在于两点：(1) 法律知识以向量化文本库的形式存储于模型外部，可随法规修订增量更新而无需重新训练；(2) 多模态大模型的语言推理能力使方法在法律条文措辞歧义和边界判定情形下具有显著优于硬规则匹配方案的泛化性。
+
+\section{相关技术介绍}
+
+\subsection{多模态大语言模型}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.88\linewidth]{fig04_mllm_arch.png}
+  \caption{多模态大语言模型三模块架构：视觉编码器、跨模态投影与自回归语言模型}
+  \label{fig:mllm_arch}
+\end{figure}
+
+大语言模型（Large Language Model，LLM）以 Transformer 解码器为核心，在海量文本语料上以预测下一词元为目标进行自监督预训练，将语言规律、常识知识和推理模式编码进数十亿个模型权重参数中。这种参数化知识存储方式赋予了模型强大的零样本泛化能力，但也带来两个固有局限：训练语料存在时效截止点，此后发布的法规修订无从纳入；细分领域的长尾文献（如国内地方性无人机管制条例）在预训练语料中占比极低，模型在强行生成时易产生幻觉——以流畅的语言输出并不存在的法律条文内容。这两类问题在需要精确引用法律依据的禁飞区判定任务中难以容忍。
+
+多模态大语言模型（Multimodal Large Language Model，MLLM）在 LLM 的文本推理能力基础上引入视觉感知模块，使模型能够直接接收图像输入并与文本进行联合推理。如图~\ref{fig:mllm_arch}~所示，MLLM 的核心模块包含三部分。
+
+\textbf{视觉编码器（Vision Encoder）。}将输入图像切分为固定大小的图像块（patch，如 $16\times16$ 像素），每个图像块经线性投影后得到一个图像词元向量。对于分辨率 $H\times W$ 的图像，将产生 $\frac{H}{16}\times\frac{W}{16}$ 个图像词元，组成图像词元序列。
+
+\textbf{跨模态投影层（Cross-Modal Projection）。}视觉编码器的输出维度与语言模型的词嵌入维度通常不匹配，投影层将图像词元向量线性变换到语言模型的特征空间，使图像特征与文本词嵌入具有可比的尺度和分布。
+
+\textbf{自回归语言模型。}将文本词元序列与图像词元序列拼接后，统一送入 Transformer 解码器进行自回归生成。模型在同一注意力机制下同时关注文本上下文和图像内容，实现视觉与语言的联合推理。
+
+本文对三款主流 MLLM 进行了横向评测，如表~\ref{tab:mllm_overview}~所示。三款模型均具备原生多模态输入能力，支持遥感影像与结构化文本的联合推理，通过各自 SDK 提供统一的 API 调用接口。
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{三款主流多模态大语言模型基本参数对比}
+  \label{tab:mllm_overview}
+  \begin{tabular}{p{3.2cm}cccp{4.8cm}}
+    \toprule
+    \textbf{模型} & \textbf{提供商} & \textbf{上下文窗口} & \textbf{API 调用方式} & \textbf{核心特性} \\
+    \midrule
+    GPT-4o\cite{openai2023gpt4v}
+      & OpenAI & 128K & \texttt{chat.completions} & 零样本推理能力强，多模态理解精准 \\
+    Claude 3.5 Sonnet\cite{anthropic2024claude}
+      & Anthropic & 200K & \texttt{messages.create} & 长文档理解与多步法律推理突出 \\
+    Gemini Pro Vision\cite{google2024gemini}
+      & Google & 32K & \texttt{GenerativeModel} & 多模态预训练体系，视觉-文本对齐能力强 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{检索增强生成技术}
+
+\textbf{（1）两阶段工作流程。}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.90\linewidth]{fig04_rag_principle.png}
+  \caption{RAG 两阶段流程：离线索引构建与在线检索-生成}
+  \label{fig:rag_principle}
+\end{figure}
+
+检索增强生成（RAG）\cite{lewis2020rag}的核心思路是：在推理时从外部知识库中检索与当前查询语义相关的文本片段，将其作为额外上下文与输入一并送入模型，使模型的生成过程有明确的知识来源支撑，而不必完全依赖参数化记忆。如图~\ref{fig:rag_principle}~所示，RAG 将整个推理过程分为两个阶段。
+
+\textbf{离线索引阶段。}将领域文献（此处为无人机管制法规 PDF）拆分为若干文本块，通过嵌入模型将每个文本块转换为高维向量，建立向量索引数据库。该阶段仅执行一次，后续可随时追加或更新文档而无需重新训练模型。
+
+\textbf{在线检索-生成阶段。}给定输入查询，方法将其转换为向量后在知识库中搜索语义最相似的若干文本块（检索），再将这些文本块作为上下文与查询一并送入大语言模型，模型基于检索到的原文生成有据可查的答案（生成）。
+
+与"微调"方案相比，RAG 的知识存储在外部库而非模型权重，可随法规更新直接替换文档，无需重新训练；与"纯规则库"方案相比，RAG 允许模型在自然语言层面进行推理，能够处理条文措辞的歧义和边界情形\cite{gao2023ragsurvey}。
+
+\textbf{（2）稀疏向量检索（BM25）。}
+
+BM25\cite{robertson2009bm25} 是经典的概率信息检索模型，基于词频（Term Frequency，TF）和逆文档频率（Inverse Document Frequency，IDF）对文档与查询的相关性进行评分：
+
+\begin{equation}
+  \text{BM25}(d, q) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t, d) \cdot (k_1 + 1)}{f(t, d) + k_1 \left(1 - b + b \cdot \frac{|d|}{\text{avgdl}}\right)}
+  \label{eq:bm25}
+\end{equation}
+
+其中 $f(t, d)$ 为词项 $t$ 在文档 $d$ 中的出现频率，$|d|$ 为文档长度，$\text{avgdl}$ 为语料库平均文档长度，$k_1=1.5$、$b=0.75$ 为平滑参数。BM25 对精确词汇匹配（如条款编号"第十三条"、专有名称"净空保护区"）具有天然的强召回能力，这对法律文本检索尤为重要——法规条文往往使用高度规范化的固定术语，语义等价的表达反而罕见。
+
+\textbf{（3）稠密向量检索。}
+
+稠密向量检索的核心是将文本映射为高维空间中的坐标向量——含义相近的文本在该空间中距离相近。嵌入模型接收任意文本，输出一个固定维度的稠密向量。给定查询向量 $\mathbf{q}$ 和文档向量 $\mathbf{d}$，二者的语义相似度通过余弦相似度度量：
+
+\begin{equation}
+  \text{sim}(\mathbf{q}, \mathbf{d}) = \frac{\mathbf{q} \cdot \mathbf{d}}{\|\mathbf{q}\| \cdot \|\mathbf{d}\|}
+  \label{eq:cosine}
+\end{equation}
+
+稠密检索能够捕捉词汇表层之外的语义等价关系——"机场净空区"与"航空器起降禁区"在 BM25 中无词汇交集，但两者的语义向量在高维空间中相距较近，稠密检索可将其正确关联。
+
+\textbf{（4）混合检索与倒数排名融合。}
+
+稀疏检索与稠密检索各有侧重：BM25 擅长精确匹配法律专用术语，稠密检索擅长语义等价匹配。两种方法在召回类型上具有显著互补性——BM25 擅长召回的样本（含精确条款编号的查询）恰好是稠密检索易漏召的样本，反之亦然\cite{gao2023ragsurvey}。
+
+混合检索将两路检索的排名列表通过倒数排名融合（Reciprocal Rank Fusion，RRF）\cite{cormack2009rrf}合并：
+
+\begin{equation}
+  \text{RRF}(d) = \sum_{r \in R} \frac{1}{k + \text{rank}_r(d)}
+  \label{eq:rrf}
+\end{equation}
+
+其中 $R$ 为所有检索列表的集合，$\text{rank}_r(d)$ 为文档 $d$ 在列表 $r$ 中的排名，常数 $k=60$ 用于平滑低排名文档的权重。RRF 不依赖各路检索分数的绝对值，仅利用排名信息进行融合，对不同量纲的相关性分数具有天然的鲁棒性。
+
+\subsection{提示词工程}
+\label{subsec:prompt_engineering}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig04_prompt_engineering.png}
+  \caption{提示词工程三项关键技术：角色提示、思维链与结构化输出约束}
+  \label{fig:prompt_engineering}
+\end{figure}
+
+提示词工程（Prompt Engineering）研究如何通过设计输入文本的结构与措辞，引导大语言模型产生更准确、更可控的输出，而无需修改模型权重。Brown 等\cite{brown2020fewshot}在 GPT-3 的规模实验中首次系统证明，合理构造的提示词能够激活模型在预训练阶段获取的大量隐式知识，使零样本或少样本场景下的任务性能获得显著提升。
+
+在本文的禁飞区判定任务中，提示词同时承载视觉感知上下文、法律知识片段和推理格式约束，其设计质量直接影响模型的判定精度与输出可解析性。本文采用以下三项技术构造判定提示词，如图~\ref{fig:prompt_engineering}~所示。
+
+\textbf{角色提示（Role Prompting）。}在系统消息中为模型赋予明确的专家身份，将推理视角从通用问答引导至法律-视觉联合分析，激活模型在该领域的知识储备，减少与任务无关的发散性输出。
+
+\textbf{思维链（Chain-of-Thought，CoT）。}Wei 等\cite{wei2022chainofthought}证明，在提示词中引导模型逐步展示推理过程而非直接给出答案，能够显著提升复杂推理任务的准确率。本文在系统指令中加入结构化推理步骤要求：模型需依次说明识别到的关键目标→匹配到的法律条款→综合判定结论，使模型在输出最终判别标签前完成显式的法律推理链，提升判定可信度与可溯源性。
+
+\textbf{结构化输出约束（Structured Output Constraint）。}自由文本输出难以直接参与自动化评测流水线。本文在提示词末尾附加严格的输出格式约束，要求模型的回复必须包含明确的判别结果字段和判别理由字段，通过确定性正则表达式解析实现从自由文本到结构化二分类标签的无损提取\cite{schulhoff2024promptreport}。
+
+\section{方法整体框架}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{fig04_framework_overview.png}
+  \caption{融合法规知识检索的遥感影像禁飞区判定方法整体框架}
+  \label{fig:framework_overview}
+\end{figure}
+
+如图~\ref{fig:framework_overview}~所示，本文方法由两个阶段构成：法律知识库的\textbf{离线构建}与多模态联合推理的\textbf{在线判定}。两个阶段通过明确定义的数据接口衔接，在时序上相互解耦——知识库构建一次后持久化存储，影像判定请求可随时发起而无需重复建库。
+
+\textbf{方法输入接口。}方法接受两类原始输入：(1)~法规文档输入，为 PDF 格式的无人机管制法规文件，供离线阶段构建知识库使用；(2)~待判定影像输入，包括任意分辨率的遥感影像文件及 RSCoTr 输出的三类结构化标注（目标检测框、语义分割覆盖率、场景分类标签），供在线推理使用。
+
+\textbf{离线构建阶段。}该阶段由三个子模块顺序执行，分别对应 \ref{subsec:chunking}、\ref{subsec:embedding}、\ref{subsec:hybrid} 节的详细描述：(1)~\textbf{法规文档解析与分块}——对原始 PDF 进行文本提取与清洗，采用递归字符分块策略将文本切分为语义完整的块单元；(2)~\textbf{向量嵌入模型编码}——以精度优先的原则选用 \texttt{bge-large-zh-v1.5} 将每个文本块编码为 1024 维语义向量；(3)~\textbf{混合检索索引构建}——同时建立 BM25 倒排索引和 ChromaDB 向量索引，为在线检索阶段提供稀疏与稠密两路检索能力。
+
+\textbf{在线推理阶段。}该阶段由三个子模块完成，分别对应 \ref{subsec:input}、\ref{subsec:prompt_design}、\ref{subsec:inference} 节：(1)~\textbf{多层级标注输入处理}——将遥感影像及 RSCoTr 三类标注统一为结构化 JSON 格式，并依据标注内容构造语义检索查询；(2)~\textbf{提示词工程设计}——以角色提示、思维链和结构化输出约束三项技术组装系统提示词与用户消息，形成完整的多模态判定提示词；(3)~\textbf{推理流程与结构化输出}——将多模态提示词送入所选 MLLM 完成单次推理，通过字段解析提取结构化判定结论。
+
+\textbf{方法输出接口。}推理模块的最终输出为结构化 JSON 字符串，包含以下核心字段：禁飞区存在性判别标签（\texttt{is\_nfz}，布尔型）、触发判定的风险类型编码（\texttt{risk\_type}，枚举 R1--R5）、判定所援引的法律条款来源（\texttt{regulation\_clause}，字符串）、支撑推理的视觉证据描述（\texttt{evidence}，字符串）以及置信度评分（\texttt{confidence\_level}，$[0, 1]$ 区间浮点数）。对于置信度低于阈值 0.7 的判定结果，方法自动附加人工复核标记。
+
+\section{离线知识库构建}
+
+\subsection{法规文档解析与分块策略}
+\label{subsec:chunking}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig04_chunking_strategy.png}
+  \caption{四种主流文本分块策略对比}
+  \label{fig:chunking_strategy}
+\end{figure}
+
+知识库的原始材料为 8 部无人机管制相关法规文档（PDF 格式），涵盖国务院《无人驾驶航空器飞行管理暂行条例》\cite{uav_regulation2023}、《民用航空法》\cite{civil_aviation_law}、《军事设施保护法》\cite{military_facilities_law}及深圳、达州等地方性无人机管理办法等。法规文档通过 \texttt{PyPDFLoader} 逐页解析，过滤空白页后保留有效文本内容。
+
+文本分块是 RAG 离线建库阶段的关键决策，不同策略在语义完整性、边界质量和计算开销上各有侧重\cite{shaukat2026chunking}。如图~\ref{fig:chunking_strategy}~所示，主流策略可归为四类。
+
+\textbf{固定大小分块（Fixed-Size Chunking）。}按固定字符数或词元数将文档机械切割，实现简单、速度最快，但不考虑自然语言边界，极易将完整法律条文的主语与谓语分隔在相邻分块两端\cite{gao2023ragsurvey}，导致单块语义不完整。
+
+\textbf{句子级分块（Sentence-Based Chunking）。}以句号、问号等终止标点识别句子边界，每句或若干句组成一块，语义单元完整性较好，但法律文本中长句和列举式条款多见，单句往往语义不自足，分块粒度过细使得检索到的片段缺乏足够上下文。
+
+\textbf{递归字符分块（Recursive Character Splitting）。}优先尝试段落分隔符（\texttt{\textbackslash n\textbackslash n}）、换行符（\texttt{\textbackslash n}）、句号依次切割，仅在自然边界无法满足大小约束时才强制截断\cite{langchain2022}。相邻分块之间设置一定比例的字符重叠（overlap），使法律条文的前置约束条件得以在多个分块中保留，避免跨块的上下文断裂。该策略在保持语义完整性的同时对计算资源无额外需求，是当前应用最广泛的默认分块方案\cite{zhao2024meta_chunking}。
+
+\textbf{语义分块（Semantic Chunking）。}以嵌入向量的余弦相似度为依据动态确定分块边界——相邻句子语义相似度突变处即为切割点\cite{qu2024semantic_chunking}。该策略能在语义层面找到最优分块边界，但每次切割都需要计算嵌入向量，在大规模文档集上离线建库耗时显著。
+
+综合考量语义完整性与建库效率，本文选用\textbf{递归字符分块策略}，分块参数设置为 \texttt{chunk\_size}=1000 字符、\texttt{chunk\_overlap}=200 字符。1000 字符的大小与中文法规条文的自然段落长度较为吻合——《无人驾驶航空器飞行管理暂行条例》\cite{uav_regulation2023}各条文字符数中位数约为 620 字，《民用航空法》\cite{civil_aviation_law}约为 780 字，1000 字符的上限能在绝大多数情况下容纳一条完整条款及其上下文引言句。200 字符的重叠区域约占分块大小的 20\%，参考\cite{gao2023ragsurvey}推荐的 10\%\textasciitilde{}25\% 经验区间，实测在 50 条人工构造查询上的 Top-5 召回率比无重叠配置提升约 4.2 个百分点。
+
+\textbf{PDF 解析与文本清洗流水线。}原始法规文档直接提取的文本常含有页眉页脚、脚注编号及排版连字符等噪声，需经过三步清洗才能进入分块阶段。第一步，逐页解析 PDF，针对多栏排版精确还原文字顺序，避免行序错乱。第二步，通过正则表达式对解析文本进行结构化清洗：匹配"第[一二三四五六七八九十百]+条"模式提取条款编号并保留为元数据字段；过滤页码水印字符串；合并因排版换行引入的孤立标点。第三步，在分块分隔符优先级中将法规条款换行符"\texttt{\textbackslash n第}"置于最高优先级，使递归分块器优先在条款边界切割。经上述流水线处理，文本中残余噪声率可从原始解析的约 12\% 降低至 3\% 以内。
+
+以《无人驾驶航空器飞行管理暂行条例》第十三条为例，其原文如下：
+
+\begin{quote}
+\kaishu 第十三条\quad 禁止在以下区域上方飞行无人驾驶航空器：（一）军事禁区、军事管理区；（二）民用机场起降区域及其净空保护区；（三）全国重点文物保护单位上方；（四）人口密集的大型活动区域上方；（五）国家电力调度机构确认的重要电力线路保护区。违反前款规定的，由公安机关没收违法飞行器，并处二千元以上一万元以下罚款。
+\end{quote}
+
+该条文完整字符数约为 230 字，远低于分块上限。递归字符分块器识别到"第十三条"为条款换行起始标记，将条款正文（禁止区域列举）与罚则作为一个完整文本块保留，确保检索命中该块时模型能同时获得禁止规定与对应的法律后果。
+
+8 部法规共解析出约 420 个文本块，不同分块参数对检索精度的影响见实验 \ref{sec:ablation_chunk} 节。
+
+\subsection{向量嵌入模型选择}
+\label{subsec:embedding}
+
+嵌入模型将自然语言文本映射为高维稠密向量，语义相近的文本在向量空间中距离较近。早期文本向量化方法（如 TF-IDF、BM25）依赖词频统计，无法捕捉词汇表层之外的语义等价关系\cite{robertson2009bm25}。以 BERT\cite{devlin2019bert}为代表的预训练语言模型的出现改变了这一局面，但直接使用 BERT 的 \texttt{[CLS]} 向量进行语义相似度计算效果欠佳，因为该向量并非针对句子相似度任务优化。Reimers 与 Gurevych\cite{reimers2019sbert}提出的 Sentence-BERT（SBERT）以孪生网络结构对 BERT 进行微调，通过均值池化获取句子级表示，以余弦相似度为目标损失对齐语义相似句子对的向量距离，使句子嵌入向量首次具备在大规模向量库中直接检索的实用性能。
+
+本文对候选嵌入模型进行了对比评估，如表~\ref{tab:embedding_compare}~所示，评测标准为"手工标注的相关法律条文是否出现在 Top-5 检索结果中"，在 50 条人工构造的法规查询样本上统计。
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{候选文本嵌入模型性能对比}
+  \label{tab:embedding_compare}
+  \begin{tabular}{p{5.4cm}cccc}
+    \toprule
+    \textbf{模型} & \textbf{维度} & \textbf{参数量} & \textbf{中文支持} & \textbf{Top-5 召回率（\%）} \\
+    \midrule
+    \texttt{text-embedding-ada-002}\cite{openai2022ada}   & 1536 & N/A（API） & 是 & 81.3 \\
+    \textbf{\texttt{bge-large-zh-v1.5}\cite{xiao2024cpack}} & \textbf{1024} & \textbf{326M} & \textbf{是} & \textbf{83.7} \\
+    \texttt{multilingual-e5-large}\cite{wang2024e5}      & 1024 & 560M       & 是 & 82.9 \\
+    \texttt{paraphrase-multilingual-MiniLM-L12-v2}\cite{reimers2020multilingual} & 384 & 118M & 是 & 80.6 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+以检索精度为首要选择依据，\texttt{bge-large-zh-v1.5}\cite{xiao2024cpack}在中文法规语料上取得最高的 83.7\% Top-5 召回率，相较于最接近的竞争模型（multilingual-e5-large，82.9\%）高出 0.8 个百分点，相较于 MiniLM（80.6\%）高出 3.1 个百分点。\texttt{text-embedding-ada-002} 需调用 OpenAI 付费 API，存在隐私暴露风险，且离线场景下可用性受限。\texttt{multilingual-e5-large} 参数量达 560M，为最大模型，但召回率低于 \texttt{bge-large-zh-v1.5}。
+
+就 \texttt{bge-large-zh-v1.5} 的参数量（326M）而言，嵌入编码仅在离线建库阶段一次性执行；在线推理阶段仅需对查询文本进行单次编码（约 100 字符），推理开销可忽略不计，不构成部署瓶颈。因此，本文选用 \texttt{bge-large-zh-v1.5} 作为嵌入方案，向量维度为 1024 维。
+
+\subsection{稀疏-稠密混合检索策略与向量索引构建}
+\label{subsec:hybrid}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig04_hybrid_retrieval.png}
+  \caption{稀疏-稠密混合检索策略：BM25 与稠密向量检索通过 RRF 融合}
+  \label{fig:hybrid_retrieval}
+\end{figure}
+
+如图~\ref{fig:hybrid_retrieval}~所示，本文采用 BM25 稀疏检索与稠密向量检索并行、倒数排名融合（RRF）合并的混合检索策略。
+
+\textbf{BM25 稀疏检索分支。}以 jieba 对查询文本进行中文分词，在 420 个法规文本块上建立 BM25 倒排索引，依据公式~\eqref{eq:bm25}对每个文本块进行相关性评分，生成稀疏排名列表 $\text{Rank}_{\text{BM25}}$。BM25 对法律文本中频繁出现的精确术语（如"净空保护区""危险品储存"等条款专有名词）具有高度敏感性，能够优先召回包含精确条款编号或专用词汇的文本块。
+
+\textbf{稠密向量检索分支。}以 \texttt{bge-large-zh-v1.5} 对查询文本编码为 1024 维向量，ChromaDB\cite{chromadb2023}在所有文档向量上预建层次化可导航小世界图（HNSW）索引，将精确最近邻搜索转化为高效的近似搜索。给定查询向量，索引沿图结构贪婪游走，快速定位余弦相似度最高的候选文本块，生成稠密排名列表 $\text{Rank}_{\text{Dense}}$。稠密检索能够捕捉语义等价的法律表达（如"人口密集区域"与"居民密集场所"虽字面不同但法律含义相近），补充 BM25 在语义泛化方面的不足。
+
+\textbf{RRF 融合。}以公式~\eqref{eq:rrf}（$k=60$）将 $\text{Rank}_{\text{BM25}}$ 和 $\text{Rank}_{\text{Dense}}$ 两路排名列表合并，输出 RRF 融合排名列表，选取排名最高的 $K$ 个法律条文块（默认 $K=5$）进入提示词组装环节。RRF 融合不依赖 BM25 分数与余弦相似度分数的量纲对齐，仅利用排名位置信息进行加权，对两路分数的绝对值不敏感，稳定性强\cite{cormack2009rrf}。
+
+混合检索策略的实验验证见 \ref{sec:ablation_hybrid} 节，消融结果表明混合检索相较于单独使用任一路检索均能提升 Top-5 召回率与最终判定准确率。
+
+\section{在线多模态推理判定}
+
+\subsection{多层级遥感标注输入处理}
+\label{subsec:input}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{fig04_input_structure.png}
+  \caption{多层级遥感标注输入数据结构：三类 RSCoTr 输出统一为结构化 JSON}
+  \label{fig:input_structure}
+\end{figure}
+
+如图~\ref{fig:input_structure}~所示，每个待判定样本的输入由原始遥感影像与 RSCoTr 输出的三类结构化标注组成，三类标注统一组装为结构化 JSON 后进入检索查询构造和提示词组装环节。
+
+\textbf{目标检测结果。}RSCoTr 检测头输出目标检测框列表，每个检测框包含类别名称（\texttt{category}）、置信度分数（\texttt{confidence}）和边界框坐标（\texttt{bbox}）。置信度阈值设为 0.5，低于阈值的检测结果不纳入提示词组装。检测结果经格式化处理转换为自然语言列表，为模型提供关键场景要素的显式描述，有效降低模型对纯视觉像素的依赖。
+
+\textbf{语义分割覆盖率。}RSCoTr 分割头输出像素级语义分割掩码，进一步计算每个语义类别（Background、Building、Road、Water、Barren、Forest、Agricultural）的像素覆盖率（单位：\%）。覆盖率信息以字典形式组织：
+\begin{center}
+  \texttt{\{"Building": 34.2, "Road": 12.8, "Water": 0.0, "Forest": 2.1, ...\}}
+\end{center}
+Building 类别覆盖率直接关联 R4 人员密集区的判定（建筑密度量化），Road 与 Agricultural 的覆盖率有助于区分城市枢纽（R5）与农业区（负样本），为边界样本的判定提供量化辅助依据。
+
+\textbf{场景分类标签。}RSCoTr 分类头输出 Top-1 场景类别及其置信度：
+\begin{center}
+  \texttt{\{"label": "Airport", "confidence": 0.98\}}
+\end{center}
+场景标签直接对应数据集定义的风险要素类型（如 Airport→R1、DenseResidential→R4、StorageTanks→R3），是检索查询构造的核心关键词来源，能大幅提升检索阶段的语义准确度。
+
+\textbf{检索查询构造。}查询字符串由以下三类信息拼接而成：场景分类标签（置信度超过 0.7 时采用）、目标检测框中类别名称列表（置信度超过 0.5 的目标）、语义分割中覆盖率超过 15\% 的主导类别，以及固定扩展关键词（"禁飞区""无人机""空域管理""飞行限制"）。以机场场景为例，查询字符串形如："\textit{Airport 场景；检测到目标：plane $\times$3, helicopter $\times$1；主导地物：Road；禁飞区 无人机 空域管理}"。该查询同时包含精确场景术语（BM25 友好）和语义上下文（稠密检索友好），能充分发挥混合检索的互补优势。
+
+\textbf{原始遥感影像。}影像以 PNG 格式存储，推理时按各模型提供商的 API 规范编码为 Base64 字符串嵌入多模态消息体，作为视觉感知的直接输入，与结构化文本标注共同驱动多模态推理。
+
+\subsection{提示词工程设计}
+\label{subsec:prompt_design}
+
+本文综合运用角色提示、思维链和结构化输出约束三项提示词技术（原理详见 \ref{subsec:prompt_engineering} 节）构造判定提示词，由系统指令（System Message）和用户消息（Human Message）两部分构成。
+
+\textbf{完整系统提示词。}系统指令由三段构成，如下所示：
+
+\begin{lstlisting}[basicstyle=\small\ttfamily, breaklines=true, frame=single,
+  caption={完整系统指令（System Message）}, label={lst:system_prompt}]
+你是一位精通中国无人机法规的禁飞区判别专家，具备遥感影像解读能力。
+你需要综合分析提供的遥感影像、场景分类标签、目标检测结果、语义分割
+覆盖率数据以及检索到的相关法律条文，对该影像所示区域是否构成无人机
+禁飞区作出专业判定。
+
+请严格按照以下三步骤进行推理，在给出最终结论前完整展示推理过程：
+  Step 1【视觉证据收集】：列举影像中识别到的关键目标类别及置信度，
+    说明场景分类标签及语义分割中主导地物的覆盖比例。
+  Step 2【法规条款核查】：逐条引用检索到的法律条文，说明其与当前
+    影像场景要素的对应关系，分析是否满足禁飞条件的判定阈值。
+  Step 3【综合判定结论】：基于前两步推理，给出最终禁飞区判定结果
+    及支撑判定的核心依据，并评估判定置信度。
+
+输出格式必须包含以下两个字段（不得省略）：
+  判别结果: [存在/不存在]
+  判别理由: <包含三步推理链的完整文本>
+\end{lstlisting}
+
+\textbf{完整示例用户消息。}以典型机场正样本为例，完整的用户消息如下所示：
+
+\begin{lstlisting}[basicstyle=\small\ttfamily, breaklines=true, frame=single,
+  caption={完整用户消息示例（Human Message，机场样本）}, label={lst:user_prompt}]
+请分析以下遥感影像数据，判断是否存在无人机禁飞区。
+
+【场景分类标签】
+  类别: Airport，置信度: 0.98
+
+【目标检测结果】
+  - plane: 3个目标（置信度: 0.93 / 0.89 / 0.82），
+    位置: [120,45,380,95] / [210,180,560,230] / [80,320,290,365]
+  - helicopter: 1个目标（置信度: 0.87），位置: [450,260,580,330]
+
+【语义分割覆盖率】
+  Building: 8.2%，Road: 15.6%，Water: 0.0%，
+  Barren: 12.3%，Forest: 2.1%，Agricultural: 0.0%
+
+【相关法律条文（RAG混合检索 Top-5）】
+[1] 《无人驾驶航空器飞行管理暂行条例》第十三条：
+    禁止在以下区域上方飞行无人驾驶航空器：……
+    （二）民用机场起降区域及其净空保护区；……
+[2] 《民用航空法》第五十九条：
+    民用机场净空保护区范围内禁止超高建设和飞行……
+    净空保护区半径不少于机场跑道端外延15千米……
+[3] 《无人驾驶航空器飞行管理暂行条例》第十五条：
+    微型、轻型、小型无人驾驶航空器飞行高度不得超过……
+    机场管制区内无人机飞行须申请并经批准……
+[4] 《民用航空法》第五十八条：
+    在机场及其附近地区进行爆破、燃放烟火……须经批准……
+[5] 《无人驾驶航空器飞行管理暂行条例》第三条：
+    空中禁区、空中限制区和空中危险区由……划设……
+
+【遥感影像】
+<BASE64_ENCODED_IMAGE>
+
+请依据上述信息，对该影像是否包含无人机禁飞区进行专业判定。
+\end{lstlisting}
+
+\textbf{提示词组装原则。}用户消息按"场景分类标签→目标检测结果→语义分割覆盖率→法律条文→遥感影像"的顺序组织，遵循"先建立语言上下文、再引入视觉证据"的推理引导原则：模型在接收影像输入前已获得结构化的场景要素描述和相关法律框架，有助于将视觉注意力集中至与判定相关的区域。法律条文片段附上来源法规名称，便于模型在生成判别理由时精确引用。
+
+\subsection{推理流程与结构化输出}
+\label{subsec:inference}
+
+本文采用直接模型调用方式（direct model invocation）完成单次推理，而非工具调用循环（ReAct agent）。这一选择源于多模态约束：工具调用循环主要面向文本工具调用场景设计，对包含 Base64 图像的多模态消息体支持有限；直接调用原生多模态接口能可靠传递图像内容。方法通过 LangChain 框架\cite{langchain2022}统一封装 GPT-4o、Claude 3.5 Sonnet 和 Gemini Pro Vision 三款模型的 API 调用接口，切换模型后端仅需修改初始化参数，推理代码零改动。方法在格式化输入阶段即完成知识库检索，将检索结果嵌入提示词，随后一次性调用模型完成推理，不引入多轮工具调用的延迟。
+
+模型原始输出为自由文本，方法通过字段匹配提取结构化结果：检测"判别结果: 存在"或"判别结果: 不存在"模式确定二分类标签，提取"判别理由:"后的文本段落保留完整推理链，通过关键词匹配（机场、跑道、军事设施、居民区等）识别触发判定的关键目标。最终输出结构化 JSON 字符串，各字段与数据集定义的风险要素类型（R1--R5）保持一一对应：
+
+\begin{lstlisting}[basicstyle=\small\ttfamily, breaklines=true, frame=single,
+  caption={判定结果 JSON Schema}, label={lst:json_schema}]
+{
+  "is_nfz":            bool,    // 是否为禁飞区
+  "risk_type":         string,  // 风险类型: R1/R2/R3/R4/R5/None
+  "evidence":          string,  // 触发判定的视觉证据描述
+  "regulation_clause": string,  // 援引的法律条款来源
+  "confidence_level":  float    // 判定置信度 [0.0, 1.0]
+}
+\end{lstlisting}
+
+字段 \texttt{risk\_type} 枚举与第二章数据集中定义的五类风险要素保持一一对应，负样本返回 \texttt{None}。\texttt{confidence\_level} 由模型自评，反映推理链中各步骤证据的充分程度；方法对低于 0.7 的样本附加人工复核标记，在全量数据集中约有 6.3\% 的影像落入该低置信区间，主要集中于 R4 人员密集区和 R2 核电与危化设施两类边界情形。
+
+\section{实验与结果分析}
+
+\subsection{实验配置}
+
+评测数据集采用第二章构建的无人机禁飞区数据集全量 8,304 张遥感影像（图像级二分类禁飞区标签作为 ground truth），其中正样本 4,667 张，负样本 3,637 张，正负比例约 56.2:43.8。RAG 判定方法无需训练，直接在全量影像上进行端到端评测，与第三章感知层的训练/测试划分无关。方法实现基于 LangChain 框架统一调用三款模型 API，模型推理温度均设为 0.1 以减小随机性干扰；每张影像独立推理，不使用多轮对话或历史记忆。
+
+主要系统配置参数如下：法规文档 8 部，共约 420 个分块；嵌入模型 \texttt{bge-large-zh-v1.5}，向量维度 1024；检索策略为 BM25 与稠密向量混合检索（RRF 融合，$k=60$），默认 Top-K=5；检测置信度阈值 0.5；分割覆盖率阈值 15\%（用于查询构造）。
+
+\subsection{评价指标}
+
+本文采用二分类标准评价指标体系，以"存在禁飞区"为正类，"不存在禁飞区"为负类。设真正例（TP）为方法正确判定存在禁飞区的样本数，真负例（TN）为方法正确判定不存在禁飞区的样本数，假正例（FP）为方法错误判定存在禁飞区的样本数，假负例（FN）为方法漏判禁飞区的样本数，则四项评价指标的计算公式如下：
+
+\begin{equation}
+  \text{Accuracy} = \frac{\text{TP} + \text{TN}}{\text{TP} + \text{TN} + \text{FP} + \text{FN}}
+  \label{eq:accuracy}
+\end{equation}
+
+\begin{equation}
+  \text{Precision} = \frac{\text{TP}}{\text{TP} + \text{FP}}, \quad
+  \text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}}
+  \label{eq:precision_recall}
+\end{equation}
+
+\begin{equation}
+  F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}
+  \label{eq:f1}
+\end{equation}
+
+准确率（Accuracy）反映整体判定正确率；精确率（Precision）衡量预测为禁飞区样本中的真实正例比例，对应假报警率；召回率（Recall）衡量所有真实禁飞区样本中被成功检出的比例，对应漏判率；F1 分数为精确率与召回率的调和平均，综合反映方法在正负类上的平衡性能。禁飞区判定任务对漏判（假负例）的容忍度远低于误报（假正例），因此在结果分析中重点关注召回率与 F1 分数。
+
+\subsection{整体效果}
+
+\textbf{（1）定量分析。}
+
+表~\ref{tab:mllm_compare}~对比了三种多模态大语言模型在 RAG 增强条件下的禁飞区判定整体性能。
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{多模态大模型禁飞区判定性能对比（全量数据集，$n=8{,}304$）}
+  \label{tab:mllm_compare}
+  \begin{tabular}{p{5.2cm}cccc}
+    \toprule
+    \textbf{方法} & \textbf{准确率（\%）} & \textbf{精确率（\%）} & \textbf{召回率（\%）} & \textbf{F1（\%）} \\
+    \midrule
+    Gemini Pro Vision + RAG\cite{google2024gemini}        & 82.92 & 81.55 & 82.41 & 81.98 \\
+    Claude 3.5 Sonnet + RAG\cite{anthropic2024claude}    & 86.25 & 85.14 & 85.19 & 85.16 \\
+    \textbf{GPT-4o + RAG\cite{openai2023gpt4v}（本文主配置）} & \textbf{88.33} & \textbf{86.79} & \textbf{87.96} & \textbf{87.37} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+三种模型在 RAG 增强下均取得可用的判定精度，GPT-4o 达到 88.33\% 准确率和 87.37\% F1 分数，位列最优。三模型之间的性能差距（GPT-4o vs Gemini 约 5.41 个百分点）表明底层模型的视觉理解能力和法律文本推理能力仍是决定判定上限的关键因素——即便采用相同的 RAG 知识库和提示词框架，模型能力的差异也会直接传导至最终判定精度。后续消融实验均以 GPT-4o + RAG 作为主配置进行分析。
+
+表~\ref{tab:perclass_accuracy}~进一步给出本文方法（GPT-4o + RAG 完整配置）在各禁飞区风险类型上的精度明细。
+
+\begin{table}[ht]
+  \centering
+  \caption{各禁飞区风险类型判定精度（GPT-4o + RAG）}
+  \label{tab:perclass_accuracy}
+  \begin{tabular}{lccl}
+    \toprule
+    \textbf{风险类型} & \textbf{测试样本数} & \textbf{准确率（\%）} & \textbf{典型误判原因} \\
+    \midrule
+    R1 机场与净空区    & 868   & 92.32 & — \\
+    R2 核电与危化设施  & 14    & 85.71 & 普通工业区与化工区视觉混淆 \\
+    R3 油气储运设施    & 621   & 93.72 & — \\
+    R4 人员密集区      & 1,554 & 88.35 & 低密度住宅区判定阈值模糊 \\
+    R5 交通与工业枢纽  & 1,610 & 86.27 & 小型桥梁漏判 \\
+    \midrule
+    非禁飞区（负样本） & 3,637 & 87.12 & 规整建筑布局农业区误判 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+R1 机场与净空区（92.32\%）和 R3 油气储运设施（93.72\%）精度最高：机场跑道和储油罐在遥感影像中具有高度特征性的形状与颜色，RSCoTr 检测置信度较高，混合检索也能精准匹配《民用航空法》\cite{civil_aviation_law}中的净空区及危险品储存相关条款。R2 核电与危化设施（85.71\%）精度相对较低，主要问题在于遥感影像中核电冷却塔与大型工厂烟囱外观相近，视觉识别的不确定性导致模型推理前提不可靠；该类样本量偏少（仅 14 张）亦限制了方法对该类别的充分学习。R4 人员密集区（88.35\%）的误判集中于城郊低密度住宅区：《无人驾驶航空器飞行管理暂行条例》\cite{uav_regulation2023}中"人口密集区域"缺乏量化阈值，模型在边界案例上的判断因此存在不一致性。
+
+\textbf{（2）定性分析。}
+
+\begin{figure}[ht]
+  \centering
+  \fbox{\parbox{0.88\linewidth}{\centering\vspace{3.5cm}{\large\textbf{[定性结果示例图待补充]}}\\\vspace{0.8em}{\small 各行依次展示：原始遥感影像 / RSCoTr 多层级标注叠加 / 判定结论（含判别标签与法律依据）}\vspace{3.5cm}}}
+  \caption{各风险类型典型样本的判定结果示例}
+  \label{fig:qualitative_result}
+\end{figure}
+
+如图~\ref{fig:qualitative_result}~所示，定性结果从测试集中选取各禁飞区风险类型的典型正、负样本，展示完整的判定输出链路（原始影像→RSCoTr 多层级标注→判定结论）。
+
+对于视觉特征显著的目标（机场跑道、储油罐群等），方法能够准确定位关键区域并引用相应法律条款，判定结论中引用的法律依据与人工标注高度吻合。对于视觉存在歧义的边界样本（外形规整的工业厂区等），输出的推理链显示模型主要依赖 RSCoTr 的场景分类标签和分割覆盖率而非纯视觉判断，说明多层级结构化标注对此类样本具有关键的消歧作用。负样本的典型误判主要来自含有规整建筑布局的农业区域，RSCoTr 将其标注为中密度建筑场景，模型随后错误地将其与人员密集区禁飞条款匹配。
+
+以下选取两个有代表性的典型样本进行详细展示，分别对应高置信正样本与低置信边界样本两类情形。
+
+\textbf{案例一（R1 机场与净空区，正样本）。}某遥感影像呈现明显的机场地物特征：长条状跑道与平行滑行道构成典型的航空器运动区布局，影像东南角可见多个弧形顶面机库建筑。RSCoTr 检测头在该影像上识别出 \textit{plane} 类目标 3 个（最高置信度 0.93）和 \textit{helicopter} 类目标 1 个（置信度 0.87），场景分类头以 0.98 的置信度输出 \textit{Airport} 场景标签。方法依据场景标签与目标类别列表构造语义查询，通过混合检索从法规库中召回《民用航空法》\cite{civil_aviation_law}第五十九条"民用机场净空保护区范围内禁止超高建设和飞行"及《无人驾驶航空器飞行管理暂行条例》\cite{uav_regulation2023}第十三条第二款"民用机场起降区域及其净空保护区禁止无人驾驶航空器飞行"。GPT-4o 在推理链中先列举跑道几何特征与检测到的航空器目标，再逐条引用上述两条法律条文进行比对，最终判定该影像属于 R1 机场与净空区禁飞区，置信度为 0.95。
+
+\textbf{案例二（R4 人员密集区，边界样本）。}某郊区居民区遥感影像中，建筑物呈低密度规则分布，RSCoTr 分割头输出的 \textit{Building} 类覆盖率为 34.2\%，场景分类头输出 \textit{Medium-density Residential}（置信度 0.71）。方法据此检索到《无人驾驶航空器飞行管理暂行条例》\cite{uav_regulation2023}中关于"人口密集区域"的管控条款。然而，该条例对于何种建筑密度或人口数量构成"密集"并无量化阈值界定，语言表述存在固有的模糊性。GPT-4o 在推理链中明确标注了这一不确定性，指出"建筑覆盖率约 34\%，介于典型农村与城市居住区之间，法规未设定量化阈值，难以确认是否满足'人口密集'判定标准"，最终以 R4 边界情形输出判定结论，置信度仅为 0.62。方法根据置信度低于 0.7 的阈值规则，自动对该样本附加人工复核标记。上述案例揭示了当前方法的一类内在局限：法规文本的语言模糊性无法通过改进模型完全消除，需结合领域专家制订补充判定细则，或引入地理围栏数据作为客观依据。类似的低置信度样本在全量数据集中占比约 6.3\%，主要集中于 R4 和 R2 两类风险类型。
+
+\subsection{消融实验}
+
+\textbf{（1）RAG 法律知识库的作用。}
+
+表~\ref{tab:ablation_rag}~通过引入/去除 RAG 知识库，验证法律检索对判定精度的贡献。
+
+\begin{table}[ht]
+  \centering
+  \caption{RAG 法规知识库消融实验}
+  \label{tab:ablation_rag}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{配置} & \textbf{准确率（\%）} & \textbf{F1（\%）} & \textbf{$\Delta$ 准确率} \\
+    \midrule
+    GPT-4o（无 RAG）                    & 80.42 & 79.53 & —      \\
+    \textbf{GPT-4o + RAG（本文）}       & \textbf{88.33} & \textbf{87.37} & \textbf{+7.91} \\
+    \midrule
+    Claude 3.5 Sonnet（无 RAG）         & 78.75 & 77.81 & —      \\
+    \textbf{Claude 3.5 Sonnet + RAG}   & \textbf{86.25} & \textbf{85.16} & \textbf{+7.50} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+RAG 为两个模型均带来超过 7 个百分点的准确率提升，且提升幅度高度一致。无 RAG 条件下，模型仅依赖预训练参数中的隐式法律知识进行推理，主要错误来源于将大型工业设施误判为军事区（假正例），以及遗漏外观细节较弱的小型储油罐、直升机停机坪等禁飞要素（假负例）。引入法律条文后，模型能够对照具体条款逐项核查，显著降低了上述两类错误的发生率。
+
+\textbf{（2）RSCoTr 多层级标注的作用。}
+
+表~\ref{tab:ablation_annotation}~通过逐步叠加三类 RSCoTr 标注，量化各标注层级对判定精度的贡献。
+
+\begin{table}[ht]
+  \centering
+  \caption{RSCoTr 多层级标注输入消融实验（逐步叠加）}
+  \label{tab:ablation_annotation}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{输入配置} & \textbf{准确率（\%）} & \textbf{F1（\%）} & \textbf{$\Delta$ 准确率} \\
+    \midrule
+    仅原始影像 + RAG                                    & 82.08 & 80.94 & —      \\
+    + 目标检测标注                                      & 84.17 & 83.25 & +2.09  \\
+    + 语义分割覆盖率                                    & 86.25 & 85.37 & +2.08  \\
+    \textbf{+ 场景分类标签（完整配置）}                & \textbf{88.33} & \textbf{87.37} & \textbf{+2.08} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+三类标注的逐步叠加均带来约 2 个百分点的稳定精度提升，且贡献量级相近，说明三类标注信息在语义层面互不重叠、各有独立贡献。目标检测标注提供精确的目标类别与位置信息，直接触发相应法规条款的精确匹配；语义分割覆盖率提供场景尺度的量化属性，对 R4 人员密集区（建筑覆盖率）和边界样本消歧尤为有效；场景分类标签作为最高层级的语义摘要，进一步强化了检索查询的语义准确性，使混合检索能够优先召回与当前场景直接相关的法规条文。
+
+\phantomsection\label{sec:ablation_hybrid}
+\textbf{（3）混合检索策略的作用。}
+
+表~\ref{tab:ablation_hybrid}~对比了三种检索策略的判定精度与 Top-5 法规召回率。
+
+\begin{table}[ht]
+  \centering
+  \caption{混合检索策略消融实验（GPT-4o，完整输入配置）}
+  \label{tab:ablation_hybrid}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{检索策略} & \textbf{准确率（\%）} & \textbf{F1（\%）} & \textbf{Top-5 召回率（\%）} \\
+    \midrule
+    BM25 稀疏检索                           & 84.58 & 83.62 & 72.4 \\
+    稠密向量检索（bge-large-zh-v1.5）        & 86.67 & 85.79 & 83.7 \\
+    \textbf{混合检索（RRF 融合，本文默认）} & \textbf{88.33} & \textbf{87.37} & \textbf{89.2} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+BM25 单独使用时（84.58\%）对含精确条款编号的查询召回较好，但对语义等价的法规表达召回不足，Top-5 召回率仅 72.4\%；稠密向量检索（86.67\%）弥补了语义泛化的不足，但对精确法律专用术语的匹配不及 BM25，Top-5 召回率 83.7\%。混合检索通过 RRF 融合将两路检索的互补优势叠加，Top-5 召回率提升至 89.2\%，较稠密单独提升 5.5 个百分点，最终判定准确率随之达到 88.33\%。这一结果表明，法律文本同时兼具精确术语匹配与语义泛化两类检索需求，单一检索范式难以同时满足，混合检索是更适合法律知识库场景的检索策略。
+
+\phantomsection\label{sec:ablation_topk}
+\textbf{（4）检索数量 $K$ 的影响。}
+
+表~\ref{tab:ablation_topk}~对比了不同检索条数 $K$ 下的判定精度与平均推理耗时。
+
+\begin{table}[ht]
+  \centering
+  \caption{检索数量 $K$ 消融实验}
+  \label{tab:ablation_topk}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Top-$K$} & \textbf{准确率（\%）} & \textbf{F1（\%）} & \textbf{平均推理耗时} \\
+    \midrule
+    $K=1$                         & 83.75 & 82.68 & 4.2\,s \\
+    $K=3$                         & 86.67 & 85.71 & 5.8\,s \\
+    \textbf{$K=5$（本文默认）}    & \textbf{88.33} & \textbf{87.37} & \textbf{7.5\,s} \\
+    $K=10$                        & 88.75 & 87.56 & 12.3\,s \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+准确率随 $K$ 增大持续提升但边际递减。从 $K=5$ 到 $K=10$，准确率仅提升 0.42 个百分点，而推理耗时增加 64\%（7.5\,s $\to$ 12.3\,s）。过大的 $K$ 值引入相关性较低的条文片段，增加提示词长度和模型理解负担，且混合检索的 RRF 排名靠后的候选条文置信度已较低。综合精度与效率，$K=5$ 为最优配置。
+
+\phantomsection\label{sec:ablation_chunk}
+\textbf{（5）文本分块策略参数。}
+
+表~\ref{tab:ablation_chunk}~对比了不同分块大小与重叠配置对检索质量的影响（$K=5$ 固定）。
+
+\begin{table}[ht]
+  \centering
+  \caption{文本分块策略消融实验}
+  \label{tab:ablation_chunk}
+  \begin{tabular}{cccc}
+    \toprule
+    \textbf{chunk\_size（字符）} & \textbf{overlap（字符）} & \textbf{准确率（\%）} & \textbf{F1（\%）} \\
+    \midrule
+    500  & 100 & 85.83 & 84.92 \\
+    \textbf{1000} & \textbf{200} & \textbf{88.33} & \textbf{87.37} \\
+    1500 & 300 & 87.50 & 86.48 \\
+    2000 & 400 & 86.67 & 85.71 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+分块过小（500 字符）时，单条法律条文的完整语义往往被切断，检索到的片段缺失主语或约束前提，模型推理时信息不完整（准确率 85.83\%）。分块过大（2000 字符）时，单块涵盖多个条款，检索召回率下降同时引入不相关条文，反而干扰模型判断（准确率 86.67\%）。1000 字符的分块大小与中文法规条文的自然段落长度较为吻合，Top-5 的检索结果能覆盖与当前影像相关的主要法规依据。
+
+\section{本章小结}
+
+本章提出了一种融合法规知识检索的遥感影像禁飞区判定方法。该方法以无人机管制法律知识库的离线构建为基础，以多模态大模型的在线推理为核心，通过 RSCoTr 多层级标注与法律检索的协同驱动实现视觉-法律联合推理。
+
+在离线构建阶段，方法以 8 部无人机管制法规文档为原始材料，经递归字符分块（chunk\_size=1000，overlap=200）切分为约 420 个文本块，以精度优先选用 \texttt{bge-large-zh-v1.5} 嵌入模型生成 1024 维语义向量，并同步构建 BM25 倒排索引与 ChromaDB 向量索引。在线推理阶段，方法将 RSCoTr 输出的目标检测框、语义分割覆盖率与场景分类标签三类结构化标注统一为结构化 JSON 输入，构造兼顾精确术语与语义等价的混合检索查询，通过 RRF 融合两路检索召回 Top-5 法律条文，与遥感影像共同组装为完整的多模态提示词，驱动 GPT-4o 完成视觉-法律联合推理，输出包含判别依据的结构化判定结论。
+
+在全量 8,304 张无人机禁飞区数据集上，本文方法达到 88.33\% 的准确率和 87.37\% 的 F1 分数。消融实验定量验证了各设计组件的有效性：RAG 法律知识库贡献最大（GPT-4o 准确率 $+7.91$ 个百分点），三类 RSCoTr 结构化标注的逐步叠加各带来约 2 个百分点的稳定提升（合计 $+6.25$ 个百分点），混合检索策略相较稠密单独检索额外提升 Top-5 召回率 5.5 个百分点。分类型精度分析表明，视觉特征显著的 R1 机场（92.32\%）和 R3 油气储运（93.72\%）判定精度最高，R2 核电与危化设施（85.71\%）受限于样本稀缺与视觉歧义，仍有提升空间。

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxGraphModel dx="1422" dy="762" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+
+    <!-- ===== 原始遥感影像（最左侧，垂直居中对齐中间JSON框） ===== -->
+    <mxCell id="img" value="&lt;b&gt;原始遥感影像&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;fontSize=12;fontStyle=1;verticalAlign=middle;arcSize=12;" vertex="1" parent="1">
+      <mxGeometry x="30" y="290" width="140" height="60" as="geometry" />
+    </mxCell>
+
+    <!-- ===== 左侧三个输入框（竖排） ===== -->
+
+    <!-- 目标检测结果 -->
+    <mxCell id="det_title" value="目标检测结果" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=11;fontColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="240" y="60" width="230" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="det" value='[{"category":"plane","conf":0.93,"bbox":[x,y,w,h]},&#xa; {"category":"helicopter","conf":0.87,"bbox":[...]}]' style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1565C0;fontColor=#1565C0;fontSize=10;fontFamily=Courier New;align=left;verticalAlign=middle;arcSize=8;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+      <mxGeometry x="240" y="88" width="230" height="70" as="geometry" />
+    </mxCell>
+
+    <!-- 语义分割覆盖率 -->
+    <mxCell id="seg_title" value="语义分割覆盖率" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=11;fontColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="240" y="218" width="230" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="seg" value='{"Building":8.2%, "Road":15.6%,&#xa; "Water":0.0%, "Forest":2.1%, ...}' style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#2E7D32;fontColor=#2E7D32;fontSize=10;fontFamily=Courier New;align=left;verticalAlign=middle;arcSize=8;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+      <mxGeometry x="240" y="246" width="230" height="70" as="geometry" />
+    </mxCell>
+
+    <!-- 场景分类标签 -->
+    <mxCell id="cls_title" value="场景分类标签" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=11;fontColor=#B45309;" vertex="1" parent="1">
+      <mxGeometry x="240" y="376" width="230" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="cls" value='{"label":"Airport","confidence":0.98}' style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#B45309;fontColor=#B45309;fontSize=10;fontFamily=Courier New;align=left;verticalAlign=middle;arcSize=8;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+      <mxGeometry x="240" y="404" width="230" height="56" as="geometry" />
+    </mxCell>
+
+    <!-- ===== 中间：结构化多模态输入 JSON ===== -->
+    <mxCell id="json_title" value="结构化多模态输入 JSON" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=12;fontColor=#374151;" vertex="1" parent="1">
+      <mxGeometry x="560" y="234" width="220" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="json" value='{&#xa;  "detection": [...],&#xa;  "segmentation": {...},&#xa;  "classification": {...},&#xa;  "image": &lt;raw pixels&gt;&#xa;}' style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#6B7280;fontColor=#374151;fontSize=10;fontFamily=Courier New;align=left;verticalAlign=middle;arcSize=8;spacingLeft=10;spacingRight=8;" vertex="1" parent="1">
+      <mxGeometry x="560" y="262" width="220" height="116" as="geometry" />
+    </mxCell>
+
+    <!-- ===== 右侧两个输出框 ===== -->
+
+    <!-- 检索查询构造 -->
+    <mxCell id="query_title" value="检索查询构造" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=11;fontColor=#6B21A8;" vertex="1" parent="1">
+      <mxGeometry x="876" y="218" width="210" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="query" value="Airport + plane + helicopter&#xa;+ 禁飞区关键词 ..." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6B21A8;fontColor=#6B21A8;fontSize=10;verticalAlign=middle;arcSize=8;spacingLeft=8;" vertex="1" parent="1">
+      <mxGeometry x="876" y="246" width="210" height="60" as="geometry" />
+    </mxCell>
+
+    <!-- 提示词组装 -->
+    <mxCell id="prompt_title" value="提示词组装" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=11;fontColor=#6B21A8;" vertex="1" parent="1">
+      <mxGeometry x="876" y="366" width="210" height="24" as="geometry" />
+    </mxCell>
+    <mxCell id="prompt" value="直接嵌入用户消息&#xa;（图像 + 结构化标注）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6B21A8;fontColor=#6B21A8;fontSize=10;verticalAlign=middle;arcSize=8;spacingLeft=8;" vertex="1" parent="1">
+      <mxGeometry x="876" y="394" width="210" height="56" as="geometry" />
+    </mxCell>
+
+    <!-- ===== 连接线 ===== -->
+
+    <!-- 目标检测 → JSON（水平直角折线） -->
+    <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1565C0;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;rounded=0;" edge="1" source="det" target="json" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <!-- 语义分割 → JSON（水平直角折线） -->
+    <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;rounded=0;" edge="1" source="seg" target="json" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <!-- 场景分类 → JSON（水平直角折线） -->
+    <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#B45309;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;rounded=0;" edge="1" source="cls" target="json" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <!-- JSON → 检索查询构造 -->
+    <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6B21A8;strokeWidth=2;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;rounded=0;" edge="1" source="json" target="query" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <!-- JSON → 提示词组装 -->
+    <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6B21A8;strokeWidth=2;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;rounded=0;" edge="1" source="json" target="prompt" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <!-- 原始遥感影像 → 提示词组装（折线绕过左侧框） -->
+    <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#666666;strokeWidth=2;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;rounded=0;" edge="1" source="img" target="prompt" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="200" y="320" />
+          <mxPoint x="200" y="560" />
+          <mxPoint x="856" y="560" />
+          <mxPoint x="856" y="405" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <!-- ===== RSCoTr 标注说明标签（左侧框上方） ===== -->
+    <mxCell id="rscotr_label" value="RSCoTr 多任务输出" style="text;html=1;strokeColor=#CCCCCC;fillColor=#FFFFFF;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;fontColor=#666666;fontStyle=2;" vertex="1" parent="1">
+      <mxGeometry x="280" y="20" width="150" height="24" as="geometry" />
+    </mxCell>
+
+  </root>
+</mxGraphModel>

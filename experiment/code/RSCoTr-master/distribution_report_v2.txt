@@ -1,0 +1,81 @@
+Dataset Distribution Report V2.0
+Generated on: 2026-03-01T22:37:19.637494
+==================================================
+
+[DOTA&RSOD - Object Detection]
+Train Images: 1885
+Val Images:   472
+------------------------------
+Category             | Train Inst | Train Imgs | Val Inst   | Val Imgs  
+---------------------------------------------------------------------------
+airport              | 310        | 310        | 93         | 93        
+baseball-diamond     | 350        | 89         | 111        | 26        
+basketball-court     | 186        | 54         | 71         | 15        
+bridge               | 2254       | 398        | 525        | 98        
+container-crane      | 75         | 7          | 91         | 2         
+ground-track-field   | 448        | 308        | 167        | 83        
+harbor               | 1455       | 172        | 316        | 46        
+helicopter           | 673        | 39         | 57         | 11        
+helipad              | 6          | 3          | 0          | 0         
+large-vehicle        | 6032       | 183        | 1445       | 54        
+plane                | 13131      | 586        | 3014       | 148       
+roundabout           | 538        | 183        | 106        | 40        
+ship                 | 6480       | 230        | 2231       | 49        
+small-vehicle        | 76186      | 231        | 15865      | 58        
+soccer-ball-field    | 149        | 67         | 100        | 24        
+storage-tank         | 8088       | 315        | 1408       | 85        
+swimming-pool        | 385        | 72         | 73         | 19        
+tennis-court         | 620        | 94         | 204        | 26        
+
+
+[LoveDA - Semantic Segmentation]
+Train Images: 2518
+Val Images:   1669
+------------------------------
+Category             | Train Imgs (Presence)     | Val Imgs (Presence)      
+---------------------------------------------------------------------------
+Agriculture          | 1188                      | 1281                     
+Background           | 2459                      | 1648                     
+Barren               | 1097                      | 721                      
+Building             | 2017                      | 1089                     
+Forest               | 1856                      | 1194                     
+Road                 | 1892                      | 1259                     
+Water                | 1605                      | 1415                     
+
+
+[AID - Classification]
+Train Images: 1386
+Val Images:   396
+------------------------------
+Category             | Train Imgs | Val Imgs  
+--------------------------------------------------
+Airport              | 51         | 11        
+BareLand             | 47         | 11        
+BaseballField        | 53         | 7         
+Beach                | 46         | 13        
+Bridge               | 43         | 13        
+Center               | 47         | 13        
+Church               | 48         | 12        
+Commercial           | 47         | 13        
+DenseResidential     | 42         | 16        
+Desert               | 47         | 10        
+Farmland             | 41         | 17        
+Forest               | 50         | 13        
+Industrial           | 44         | 14        
+Meadow               | 54         | 7         
+MediumResidential    | 38         | 20        
+Mountain             | 44         | 13        
+Park                 | 46         | 14        
+Parking              | 39         | 19        
+Playground           | 46         | 13        
+Pond                 | 46         | 7         
+Port                 | 45         | 17        
+RailwayStation       | 46         | 17        
+Resort               | 44         | 16        
+River                | 51         | 9         
+School               | 50         | 14        
+SparseResidential    | 45         | 16        
+Square               | 49         | 8         
+Stadium              | 42         | 17        
+StorageTanks         | 42         | 18        
+Viaduct              | 53         | 8         

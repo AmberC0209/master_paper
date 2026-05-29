@@ -1,0 +1,51 @@
+usage: train.py [-h] [--load-task-pretrain] [--work-dir WORK_DIR]
+                [--resume-from RESUME_FROM] [--auto-resume] [--no-validate]
+                [--gpus GPUS | --gpu-ids GPU_IDS [GPU_IDS ...] | --gpu-id
+                GPU_ID] [--seed SEED] [--diff-seed] [--deterministic]
+                [--options OPTIONS [OPTIONS ...]]
+                [--cfg-options CFG_OPTIONS [CFG_OPTIONS ...]]
+                [--launcher {none,pytorch,slurm,mpi}]
+                [--local_rank LOCAL_RANK] [--auto-scale-lr]
+                config
+
+Train a detector
+
+positional arguments:
+  config                train config file path
+
+optional arguments:
+  -h, --help            show this help message and exit
+  --load-task-pretrain  whether to load pretrained weight of deformable detr
+  --work-dir WORK_DIR   the dir to save logs and models
+  --resume-from RESUME_FROM
+                        the checkpoint file to resume from
+  --auto-resume         resume from the latest checkpoint automatically
+  --no-validate         whether not to evaluate the checkpoint during training
+  --gpus GPUS           (Deprecated, please use --gpu-id) number of gpus to
+                        use (only applicable to non-distributed training)
+  --gpu-ids GPU_IDS [GPU_IDS ...]
+                        (Deprecated, please use --gpu-id) ids of gpus to use
+                        (only applicable to non-distributed training)
+  --gpu-id GPU_ID       id of gpu to use (only applicable to non-distributed
+                        training)
+  --seed SEED           random seed
+  --diff-seed           Whether or not set different seeds for different ranks
+  --deterministic       whether to set deterministic options for CUDNN
+                        backend.
+  --options OPTIONS [OPTIONS ...]
+                        override some settings in the used config, the key-
+                        value pair in xxx=yyy format will be merged into
+                        config file (deprecate), change to --cfg-options
+                        instead.
+  --cfg-options CFG_OPTIONS [CFG_OPTIONS ...]
+                        override some settings in the used config, the key-
+                        value pair in xxx=yyy format will be merged into
+                        config file. If the value to be overwritten is a list,
+                        it should be like key="[a,b]" or key=a,b It also
+                        allows nested list/tuple values, e.g.
+                        key="[(a,b),(c,d)]" Note that the quotation marks are
+                        necessary and that no white space is allowed.
+  --launcher {none,pytorch,slurm,mpi}
+                        job launcher
+  --local_rank LOCAL_RANK
+  --auto-scale-lr       enable automatically scaling LR.

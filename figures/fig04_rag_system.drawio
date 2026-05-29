@@ -1,0 +1,145 @@
+<mxfile>
+  <diagram name="RAG禁飞区判定系统总体框架">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1"
+                  tooltips="1" connect="1" arrows="1" fold="1" page="1"
+                  pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- ===== 离线阶段容器 ===== -->
+        <mxCell id="offline_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#1565C0;strokeWidth=1.5;dashed=1;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="420" height="820" as="geometry"/>
+        </mxCell>
+        <mxCell id="offline_title" value="离线阶段" style="text;html=1;align=center;verticalAlign=top;resizable=0;points=[];strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=15;fontStyle=1;fontColor=#1565C0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="48" width="420" height="30" as="geometry"/>
+        </mxCell>
+
+        <!-- 离线阶段节点 -->
+        <mxCell id="off1" value="法规PDF文档 × 8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FD;strokeColor=#4C72B0;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="110" y="100" width="300" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="off2" value="PyPDFLoader 文本解析" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2E0;strokeColor=#DD8452;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="110" y="230" width="300" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="off3" value="RecursiveTextSplitter 分块&#xa;chunk=1000字符" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2E0;strokeColor=#DD8452;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="110" y="360" width="300" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="off4" value="paraphrase-multilingual-MiniLM&#xa;嵌入编码 384维" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2E0;strokeColor=#DD8452;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="110" y="490" width="300" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="off5" value="ChromaDB 向量索引&#xa;~420 个文本块" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#4C72B0;strokeColor=#2C5F8A;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#FFFFFF;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="110" y="620" width="300" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- 离线阶段内部连接箭头 -->
+        <mxCell id="a_off1_2" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="off1" target="off2" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_off2_3" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="off2" target="off3" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_off3_4" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="off3" target="off4" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_off4_5" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="off4" target="off5" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== 在线推理阶段容器 ===== -->
+        <mxCell id="online_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F57F17;strokeWidth=1.5;dashed=1;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="530" y="40" width="1030" height="820" as="geometry"/>
+        </mxCell>
+        <mxCell id="online_title" value="在线推理阶段" style="text;html=1;align=center;verticalAlign=top;resizable=0;points=[];strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=15;fontStyle=1;fontColor=#F57F17;" vertex="1" parent="1">
+          <mxGeometry x="530" y="48" width="1030" height="30" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== 在线阶段：三路输入（顶部水平排列）===== -->
+        <mxCell id="in1" value="遥感影像" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#4C72B0;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="570" y="100" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="in2" value="影像元数据&#xa;（地理坐标/分辨率）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#4C72B0;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="864" y="100" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="in3" value="RSCoTr多层级标注&#xa;（检测框/分割/场景类）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#4C72B0;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="1158" y="100" width="220" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== 在线阶段：检索查询构建 ===== -->
+        <mxCell id="retrieval" value="检索查询构建&#xa;（目标类别关键词）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2E0;strokeColor=#DD8452;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="735" y="270" width="400" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- 三路输入 → 检索查询构建 -->
+        <mxCell id="a_in1_ret" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="in1" target="retrieval" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_in2_ret" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="in2" target="retrieval" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_in3_ret" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="in3" target="retrieval" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== ChromaDB → 检索查询构建（跨阶段虚线箭头）===== -->
+        <mxCell id="a_chroma_ret" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;dashed=1;" edge="1" source="off5" target="retrieval" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="260" y="700"/>
+              <mxPoint x="260" y="790"/>
+              <mxPoint x="935" y="790"/>
+              <mxPoint x="935" y="305"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label_topk" value="Top-K法律条文" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1565C0;fontStyle=2;" vertex="1" connectable="0" parent="a_chroma_ret">
+          <mxGeometry x="0.1" relative="1" as="geometry">
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ===== 在线阶段：多模态Prompt组装 ===== -->
+        <mxCell id="prompt_assembly" value="多模态Prompt组装&#xa;（遥感影像 + 元数据 + 标注 + Top-K法律条文）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2E0;strokeColor=#DD8452;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="635" y="430" width="600" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- 三路输入 → Prompt组装 -->
+        <mxCell id="a_in1_prompt" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;dashed=1;" edge="1" source="in1" target="prompt_assembly" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_in2_prompt" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;dashed=1;" edge="1" source="in2" target="prompt_assembly" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="a_in3_prompt" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;dashed=1;" edge="1" source="in3" target="prompt_assembly" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- 检索查询构建 → Prompt组装 -->
+        <mxCell id="a_ret_prompt" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="retrieval" target="prompt_assembly" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== 在线阶段：多模态大语言模型 ===== -->
+        <mxCell id="llm_box" value="多模态大语言模型&#xa;（GPT-4o / Claude / Gemini）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DD8452;strokeColor=#B5622B;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#FFFFFF;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="735" y="590" width="400" height="90" as="geometry"/>
+        </mxCell>
+
+        <!-- Prompt组装 → 大模型 -->
+        <mxCell id="a_prompt_llm" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="prompt_assembly" target="llm_box" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== 输出框 ===== -->
+        <mxCell id="output_box" value="结构化判定结果&#xa;存在/不存在禁飞区  +  法律依据&#xa;+ 推理链与置信度说明" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;strokeWidth=2;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="635" y="760" width="600" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- 大模型 → 输出 -->
+        <mxCell id="a_llm_out" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" source="llm_box" target="output_box" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

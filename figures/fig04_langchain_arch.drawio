@@ -1,0 +1,112 @@
+<mxfile>
+  <diagram name="LangChain三层架构">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1"
+                  tooltips="1" connect="1" arrows="1" fold="1" page="1"
+                  pageScale="1" pageWidth="1400" pageHeight="740" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- 左侧数据流向标签 -->
+        <mxCell id="flow_label" value="数据流向" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=14;fontStyle=1;fontColor=#666666;rotation=-90;" vertex="1" parent="1">
+          <mxGeometry x="20" y="350" width="80" height="30" as="geometry"/>
+        </mxCell>
+
+        <!-- 左侧垂直箭头（数据流向指示） -->
+        <mxCell id="flow_arrow" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"/>
+            <mxPoint x="55" y="120" as="sourcePoint"/>
+            <mxPoint x="55" y="560" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ===== 第一层：应用层 ===== -->
+        <mxCell id="layer1_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FD;strokeColor=#4C72B0;strokeWidth=2;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="100" y="60" width="1250" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="layer1_title" value="应用层 (Application Layer)" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=15;fontStyle=1;fontColor=#4C72B0;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="100" y="60" width="600" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="layer1_sub" value="RAG Pipeline · Agents · Chains" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#4C72B0;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="100" y="92" width="600" height="25" as="geometry"/>
+        </mxCell>
+
+        <!-- 应用层内部组件 -->
+        <mxCell id="comp1_rag" value="RAG链" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4C72B0;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="175" y="125" width="240" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp1_agent" value="Agent工作流" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4C72B0;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="555" y="125" width="240" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp1_chain" value="自定义链" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4C72B0;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="935" y="125" width="240" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== 第一层到第二层箭头 ===== -->
+        <mxCell id="arrow1_2" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="725" y="220" as="sourcePoint"/>
+            <mxPoint x="725" y="290" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ===== 第二层：模型接口层 ===== -->
+        <mxCell id="layer2_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2E0;strokeColor=#DD8452;strokeWidth=2;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="100" y="290" width="1250" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="layer2_title" value="模型接口层 (Model Interface)" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=15;fontStyle=1;fontColor=#DD8452;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="100" y="290" width="600" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="layer2_sub" value="统一 LLM / ChatModel 接口" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#DD8452;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="100" y="322" width="600" height="25" as="geometry"/>
+        </mxCell>
+
+        <!-- 模型接口层内部组件 (≥74px gaps between 220px-wide boxes) -->
+        <mxCell id="comp2_gpt" value="GPT-4o" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DD8452;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="135" y="350" width="220" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp2_claude" value="Claude" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DD8452;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="429" y="350" width="220" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp2_gemini" value="Gemini" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DD8452;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="723" y="350" width="220" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp2_local" value="本地模型" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DD8452;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1017" y="350" width="220" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- ===== 第二层到第三层箭头 ===== -->
+        <mxCell id="arrow2_3" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="725" y="450" as="sourcePoint"/>
+            <mxPoint x="725" y="520" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ===== 第三层：工具层 ===== -->
+        <mxCell id="layer3_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#55A868;strokeWidth=2;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="100" y="520" width="1250" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="layer3_title" value="工具层 (Tools &amp; Memory)" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=15;fontStyle=1;fontColor=#55A868;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="100" y="520" width="600" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="layer3_sub" value="向量检索 · 结构化输出 · 记忆管理" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#55A868;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="100" y="552" width="600" height="25" as="geometry"/>
+        </mxCell>
+
+        <!-- 工具层内部组件 (≥93px gaps between 280px-wide boxes) -->
+        <mxCell id="comp3_vector" value="VectorStore" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#55A868;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="175" y="580" width="280" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp3_parser" value="StructuredOutputParser" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#55A868;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="635" y="580" width="280" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="comp3_memory" value="ConversationMemory" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#55A868;strokeWidth=1.5;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#333333;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1055" y="580" width="280" height="80" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

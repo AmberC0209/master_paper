@@ -1,0 +1,242 @@
+%% ================================================================
+%% 武汉大学硕士学位论文 — ctexbook 通用模板
+%% 格式依据：武汉大学硕士学位论文印制规定
+%%
+%% 使用说明：
+%%   1. 将整个 templates/latex/ 目录复制到 thesis/latex/
+%%   2. 修改下方"用户配置区"的占位符
+%%   3. 在 pages/ 目录下撰写各章节
+%%   4. bash compile.sh 编译，输出 output/thesis.pdf
+%% ================================================================
+\documentclass[
+  a4paper,
+  UTF8,
+  zihao = -4,      % 全局字号：小四（12pt）
+  twoside,
+  openany
+]{ctexbook}
+
+% ====== 页面布局 ======
+\usepackage[
+  a4paper,
+  top      = 2.54cm,
+  bottom   = 2.54cm,
+  left     = 3.17cm,
+  right    = 3.17cm,
+  headsep  = 0.74cm,
+  footskip = 0.79cm
+]{geometry}
+
+% ====== 西文字体 ======
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+
+% ====== 中文字体（macOS 系统字体）======
+\setCJKmainfont[BoldFont={Songti SC Bold}]{Songti SC}
+\setCJKsansfont[AutoFakeBold=2.5]{STHeiti}
+\setCJKmonofont{STFangsong}
+
+% ====== 章节标题格式 ======
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{%
+  {\linespread{1.0}\selectfont
+   \centering\bfseries\heiti\zihao{2}%
+   \CTEXifname{\CTEXthechapter\quad}{}#1\par}%
+  \vspace{12pt}%
+}
+\renewcommand{\@makeschapterhead}[1]{%
+  {\linespread{1.0}\selectfont
+   \centering\bfseries\heiti\zihao{2}%
+   #1\par}%
+  \vspace{12pt}%
+}
+\makeatother
+
+\ctexset{
+  chapter = {
+    name       = {第, 章},
+    number     = \arabic{chapter},
+  },
+  section = {
+    format     = \linespread{1.0}\selectfont\bfseries\heiti\zihao{3},
+    beforeskip = 12pt,
+    afterskip  = 12pt,
+    fixskip    = true,
+  },
+  subsection = {
+    format     = \linespread{1.0}\selectfont\bfseries\songti\zihao{-3},
+    beforeskip = 12pt,
+    afterskip  = 12pt,
+    fixskip    = true,
+  },
+  subsubsection = {
+    format     = \linespread{1.0}\selectfont\bfseries\songti\zihao{-4},
+    beforeskip = 12pt,
+    afterskip  = 12pt,
+    fixskip    = true,
+  },
+}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% ====== 页眉页脚 ======
+% 【填写：论文标题（用于奇数页页眉）】
+\newcommand{\thesistitle}{【论文标题】}
+
+\usepackage{fancyhdr}
+\setlength{\headheight}{13pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[CO]{\zihao{-5}\songti \thesistitle}
+\fancyhead[CE]{\zihao{-5}\songti 武汉大学硕士学位论文}
+\fancyfoot[C]{\zihao{-5}\rmfamily\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyhead[CO]{\zihao{-5}\songti \thesistitle}
+  \fancyhead[CE]{\zihao{-5}\songti 武汉大学硕士学位论文}
+  \fancyfoot[C]{\zihao{-5}\rmfamily\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+}
+
+% ====== 数学 ======
+\usepackage{amsmath, amssymb, amsthm}
+
+% ====== 图表 ======
+\usepackage{graphicx}
+\graphicspath{{../../figures/}{logo/}}  % figures/ 在项目根目录
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\usepackage{float}
+\usepackage{caption}
+\DeclareCaptionFont{whu}{\kaishu\zihao{5}\bfseries}
+\captionsetup{
+  font       = whu,
+  labelsep   = space,
+  figurewithin = chapter,
+  tablewithin  = chapter,
+}
+\renewcommand{\thefigure}{\arabic{chapter}-\arabic{figure}}
+\renewcommand{\thetable}{\arabic{chapter}-\arabic{table}}
+
+% ====== 参考文献（gbt7714 国家标准，顺序编号）======
+\usepackage[super, sort&compress]{gbt7714}
+
+% ====== 超链接 ======
+\usepackage[hidelinks]{hyperref}
+
+% ====== 浮动体控制 ======
+\usepackage[section]{placeins}
+
+% ====== 行距控制 ======
+\usepackage{setspace}
+\setstretch{1.5}
+\raggedbottom
+
+% ====== 目录格式 ======
+\usepackage{tocloft}
+\renewcommand{\contentsname}{目\quad 录}
+\renewcommand{\listfigurename}{图\quad 索\quad 引}
+\renewcommand{\listtablename}{表\quad 索\quad 引}
+\makeatletter
+\renewcommand{\@cftmaketoctitle}{\@makeschapterhead{\contentsname}\@afterheading}
+\renewcommand{\@cftmakeloftitle}{\@makeschapterhead{\listfigurename}\@afterheading}
+\renewcommand{\@cftmakelottitle}{\@makeschapterhead{\listtablename}\@afterheading}
+\makeatother
+\renewcommand{\cftchapfont}{\bfseries\songti\zihao{-4}}
+\renewcommand{\cftchappagefont}{\bfseries\rmfamily\zihao{-4}}
+\renewcommand{\cftsecfont}{\songti\zihao{-4}}
+\renewcommand{\cftsecpagefont}{\rmfamily\zihao{-4}}
+\renewcommand{\cftsubsecfont}{\songti\zihao{-4}}
+\renewcommand{\cftsubsecpagefont}{\rmfamily\zihao{-4}}
+\setlength{\cftchapindent}{0em}
+\setlength{\cftsecindent}{2em}
+\setlength{\cftsubsecindent}{4em}
+\setlength{\cftbeforechapskip}{0pt}
+\renewcommand{\cftfigpresnum}{\figurename}
+\renewcommand{\cftfigaftersnum}{\space}
+\setlength{\cftfignumwidth}{3.5em}
+\renewcommand{\cftfigfont}{\songti\zihao{-4}}
+\renewcommand{\cftfigpagefont}{\rmfamily\zihao{-4}}
+\renewcommand{\cfttabpresnum}{\tablename}
+\renewcommand{\cfttabaftersnum}{\space}
+\setlength{\cfttabnumwidth}{3.5em}
+\renewcommand{\cfttabfont}{\songti\zihao{-4}}
+\renewcommand{\cfttabpagefont}{\rmfamily\zihao{-4}}
+
+% ====== 其他 ======
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=*}
+
+
+% ================================================================
+\begin{document}
+
+% ================================================================
+%  前置部分：罗马数字页码
+% ================================================================
+\frontmatter
+\pagestyle{fancy}
+
+% ------ 封面（可选：用 frontpages.tex 自定义）------
+% \input{pages/frontpages}
+
+% ------ 中文摘要 ------
+\chapter*{摘\quad 要}
+\input{pages/abstract}
+
+\vspace{1.5em}
+% 【填写：中文关键词，分号分隔】
+\noindent{\heiti\zihao{-4}关键词：}%
+\songti\zihao{-4}关键词1；关键词2；关键词3；关键词4；关键词5
+
+% ------ 英文摘要 ------
+\chapter*{ABSTRACT}
+\input{pages/enabstract}
+
+\vspace{1.5em}
+% 【填写：英文关键词，分号分隔】
+\noindent{\rmfamily\zihao{-4}\bfseries Key words:}~\rmfamily\zihao{-4}keyword1; keyword2; keyword3; keyword4; keyword5
+
+% ------ 目录 ------
+\clearpage
+\tableofcontents
+
+
+% ================================================================
+%  正文：阿拉伯数字页码，从第 1 页起
+% ================================================================
+\let\cleardoublepage\clearpage
+\mainmatter
+\pagestyle{fancy}
+
+% 【填写：根据实际章节文件名调整 \include 列表】
+\include{pages/ch01_intro}
+\include{pages/ch02_xxx}
+\include{pages/ch03_xxx}
+\include{pages/ch04_xxx}
+\include{pages/ch05_conclusion}
+
+% ====== 参考文献（1倍行距）======
+{\setstretch{1.0}
+\bibliography{ref/refs}
+}
+
+% ================================================================
+%  后置部分
+% ================================================================
+\backmatter
+
+% ------ 致谢 ------
+\chapter*{致\quad 谢}
+\addcontentsline{toc}{chapter}{致谢}
+
+% 【填写：致谢内容】
+感谢导师在研究过程中给予的悉心指导与帮助。
+
+\end{document}

@@ -1,0 +1,262 @@
+%% ================================================================
+%% 武汉大学硕士学位论文 — 基于 ctexbook 的干净模板
+%% 格式依据：武汉大学硕士学位论文印制规定 + 参考样例论文
+%% ================================================================
+\documentclass[
+  a4paper,
+  UTF8,
+  zihao = -4,      % 全局字号：小四（12pt）
+  twoside,
+  openany
+]{ctexbook}
+
+% ====== 页面布局 ======
+\usepackage[
+  a4paper,
+  top      = 2.54cm,
+  bottom   = 2.54cm,
+  left     = 3.17cm,
+  right    = 3.17cm,
+  headsep  = 0.74cm,
+  footskip = 0.79cm
+]{geometry}
+
+% ====== 西文字体 ======
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+
+% ====== 中文字体（macOS 系统字体）======
+\setCJKmainfont[BoldFont={Songti SC Bold}]{Songti SC}
+\setCJKsansfont[AutoFakeBold=2.5]{STHeiti}
+\setCJKmonofont{STFangsong}
+
+% ====== 行间距：1.5 倍（setspace 自动豁免脚注/图表题等环境）======
+% \linespread{1.5}\selectfont  % 旧方案：全局强制，无豁免
+
+% ====== 章节标题格式 ======
+% 直接重定义 \@makechapterhead 绕开 ctex beforeskip/topskip/strut 机制，精确控制间距
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{%
+  {\linespread{1.0}\selectfont
+   \centering\bfseries\heiti\zihao{2}%
+   \CTEXifname{\CTEXthechapter\quad}{}#1\par}%
+  \vspace{12pt}%
+}
+\renewcommand{\@makeschapterhead}[1]{%     % 星号章节（摘要、目录等）
+  {\linespread{1.0}\selectfont
+   \centering\bfseries\heiti\zihao{2}%
+   #1\par}%
+  \vspace{12pt}%
+}
+\makeatother
+
+\ctexset{
+  chapter = {
+    name       = {第, 章},
+    number     = \arabic{chapter},
+  },
+  section = {
+    format     = \linespread{1.0}\selectfont\bfseries\heiti\zihao{3},  % 三号黑体加粗左对齐，单倍行距
+    beforeskip = 12pt,
+    afterskip  = 12pt,
+    fixskip    = true,
+  },
+  subsection = {
+    format     = \linespread{1.0}\selectfont\bfseries\songti\zihao{-3},  % 小三宋体加粗左对齐，单倍行距
+    beforeskip = 12pt,
+    afterskip  = 12pt,
+    fixskip    = true,
+  },
+  subsubsection = {
+    format     = \linespread{1.0}\selectfont\bfseries\songti\zihao{-4},  % 小四宋体加粗左对齐，单倍行距
+    beforeskip = 12pt,
+    afterskip  = 12pt,
+    fixskip    = true,
+  },
+}
+
+% ====== 标题编号深度（允许四级编号如 4.2.1.1）======
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% ====== 页眉页脚 ======
+\usepackage{fancyhdr}
+\setlength{\headheight}{13pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[CO]{\zihao{-5}\songti 面向无人机禁飞区合规判定的多任务感知与RAG推理方法研究}
+\fancyhead[CE]{\zihao{-5}\songti 武汉大学硕士学位论文}
+\fancyfoot[C]{\zihao{-5}\rmfamily\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+% 章节首页 plain 样式：与正文页眉一致
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyhead[CO]{\zihao{-5}\songti 面向无人机禁飞区合规判定的多任务感知与RAG推理方法研究}
+  \fancyhead[CE]{\zihao{-5}\songti 武汉大学硕士学位论文}
+  \fancyfoot[C]{\zihao{-5}\rmfamily\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+}
+
+% ====== 数学 ======
+\usepackage{amsmath, amssymb, amsthm}
+
+% ====== 图表 ======
+\usepackage{graphicx}
+\graphicspath{{../../figures/}{logo/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}  % 左对齐弹性列
+\newcolumntype{C}{>{\centering\arraybackslash}X}    % 居中弹性列
+\usepackage{float}
+\usepackage{caption}
+% \ccwd 由 ctex 提供，直接使用即可
+% 图表标题：楷体五号加粗，编号与标题间空格分隔
+\DeclareCaptionFont{whu}{\kaishu\zihao{5}\bfseries}
+\captionsetup{
+  font       = whu,
+  labelsep   = space,
+  figurewithin = chapter,
+  tablewithin  = chapter,
+}
+% 编号格式：图1-1、表1-1（连字符而非点号）
+\renewcommand{\thefigure}{\arabic{chapter}-\arabic{figure}}
+\renewcommand{\thetable}{\arabic{chapter}-\arabic{table}}
+
+% ====== 参考文献（gbt7714 国家标准，顺序编号）======
+\usepackage[super, sort&compress]{gbt7714}
+
+% ====== 超链接（不显示颜色框）======
+\usepackage[hidelinks]{hyperref}
+
+% ====== 浮动体控制 ======
+\usepackage[section]{placeins}   % 浮动体不跨越 \section 边界
+
+% ====== 行距控制 ======
+\usepackage{setspace}
+\setstretch{1.5}
+\raggedbottom   % 禁止 flushbottom 拉伸段间距
+
+% ====== 目录格式（tocloft）======
+\usepackage{tocloft}
+% 目录标题
+\renewcommand{\contentsname}{目\quad 录}
+\renewcommand{\listfigurename}{图\quad 索\quad 引}
+\renewcommand{\listtablename}{表\quad 索\quad 引}
+% 目录/图索引/表索引标题：直接走 \@makeschapterhead，与摘要/各章完全一致
+\makeatletter
+\renewcommand{\@cftmaketoctitle}{\@makeschapterhead{\contentsname}\@afterheading}
+\renewcommand{\@cftmakeloftitle}{\@makeschapterhead{\listfigurename}\@afterheading}
+\renewcommand{\@cftmakelottitle}{\@makeschapterhead{\listtablename}\@afterheading}
+\makeatother
+% 目录正文：宋体小四
+\renewcommand{\cftchapfont}{\bfseries\songti\zihao{-4}}      % 一级加粗
+\renewcommand{\cftchappagefont}{\bfseries\rmfamily\zihao{-4}}
+\renewcommand{\cftsecfont}{\songti\zihao{-4}}
+\renewcommand{\cftsecpagefont}{\rmfamily\zihao{-4}}
+\renewcommand{\cftsubsecfont}{\songti\zihao{-4}}
+\renewcommand{\cftsubsecpagefont}{\rmfamily\zihao{-4}}
+\renewcommand{\cftsubsubsecfont}{\songti\zihao{-4}}
+\renewcommand{\cftsubsubsecpagefont}{\rmfamily\zihao{-4}}
+% 缩进：一级顶格，二级缩进2字符，三级缩进4字符
+\setlength{\cftchapindent}{0em}
+\setlength{\cftsecindent}{2em}
+\setlength{\cftsubsecindent}{4em}
+\setlength{\cftsubsubsecindent}{6em}
+% 行距1.5倍
+\setlength{\cftbeforechapskip}{0pt}
+% 图索引/表索引条目字体与前缀（图1-1、表1-1）
+\renewcommand{\cftfigpresnum}{\figurename}
+\renewcommand{\cftfigaftersnum}{\space}
+\setlength{\cftfignumwidth}{3.5em}
+\renewcommand{\cftfigfont}{\songti\zihao{-4}}
+\renewcommand{\cftfigpagefont}{\rmfamily\zihao{-4}}
+\renewcommand{\cfttabpresnum}{\tablename}
+\renewcommand{\cfttabaftersnum}{\space}
+\setlength{\cfttabnumwidth}{3.5em}
+\renewcommand{\cfttabfont}{\songti\zihao{-4}}
+\renewcommand{\cfttabpagefont}{\rmfamily\zihao{-4}}
+
+% ====== 其他 ======
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=*}
+
+
+% ================================================================
+\begin{document}
+
+% ================================================================
+%  前置部分：罗马数字页码
+% ================================================================
+\frontmatter
+\pagestyle{fancy}
+
+% ------ 中文摘要 ------
+\chapter*{摘\quad 要}
+\input{pages/abstract}
+
+\vspace{1.5em}
+\noindent{\heiti\zihao{-4}关键词：}%
+\songti\zihao{-4}无人机禁飞区；遥感影像理解；多任务学习；检索增强生成；多模态大模型
+
+% ------ 英文摘要 ------
+\chapter*{ABSTRACT}
+\input{pages/enabstract}
+
+\vspace{1.5em}
+\noindent{\rmfamily\zihao{-4}\bfseries Key words:}~\rmfamily\zihao{-4}UAV no-fly zone; remote sensing image understanding;
+multi-task learning; retrieval-augmented generation; large multimodal model
+
+% ------ 目录 ------
+\clearpage
+\tableofcontents
+
+
+% ================================================================
+%  正文：阿拉伯数字页码，从第 1 页起
+% ================================================================
+\let\cleardoublepage\clearpage
+\mainmatter
+\pagestyle{fancy}
+
+\include{pages/ch01_intro}
+\include{pages/ch02_dataset}
+\include{pages/ch03_model}
+\include{pages/ch04_system}
+\include{pages/ch05_conclusion}
+
+% ====== 参考文献（1倍行距）======
+{\setstretch{1.0}
+\bibliography{ref/refs}
+}
+
+% ================================================================
+%  后置部分
+% ================================================================
+\backmatter
+
+% ------ 攻硕期间发表的科研成果目录 ------
+\input{pages/publications}
+
+% ------ 致谢 ------
+\chapter*{致\quad 谢}
+\addcontentsline{toc}{chapter}{致谢}
+
+感谢樊红教授在硕士三年给予我学术上的指导和生活上的帮助
+
+感谢我的家人给我无条件的支持和尊重，让我可以勇敢追逐自己的梦想
+
+感谢朋友们一直以来的陪伴，有你们在的每个时刻构成了我最难忘的青春
+
+感谢实习期间遇到的前辈，是你们让我看见了更广阔的平台和更优秀的人
+
+感谢一直坚持努力的自己，跌跌撞撞后依旧保持对世界的热爱和好奇
+
+很短的致谢，我却花了25年才写到这里
+
+落笔至此，我也将结束长达19年的学生时代，步入社会，走入职场
+
+往后前路漫漫，人海浮沉，愿自己步履不停，不负过往，书写下一个人生新篇章
+
+\end{document}

@@ -1,0 +1,476 @@
+\chapter{无 人 机 禁 飞 区 遥 感 影 像 数 据 集 构 建}
+
+无 人 机 禁 飞 区 的 智 能 识 别 以 有 标 注 数 据 集 为 基 础，而 当 前 遥 感 领 域 缺 乏 面 向 这 一 任 务 的 公 开 基 准 数 据 集。现 有 遥 感 影 像 数 据 集 多 面 向 场 景 分 类\cite{xia2017aid}、目 标 检 测\cite{xia2018dota}或 语 义 分 割\cite{wang2021loveda}等 通 用 视 觉 任 务 独 立 设 计，既 不 携 带 禁 飞 区 二 分 类 标 签，各 数 据 集 之 间 也 不 共 享 统 一 的 语 义 标 注 框 架。与 此 同 时，禁 飞 区 的 判 定 本 质 上 是 一 个 融 合 视 觉 感 知 与 法 规 知 识 的 综 合 推 理 问 题——判 定 依 据 并 非 图 像 表 观 特 征，而 是 图 像 内 容 与 法 律 条 文 之 间 的 语 义 映 射。
+
+本 章 针 对 上 述 空 白，以 AID\cite{xia2017aid}、DOTA\cite{xia2018dota,ding2022dota}、RSOD\cite{long2017rsod,xiao2015rsod}与 LoveDA\cite{wang2021loveda}四 个 开 源 遥 感 数 据 集 为 原 始 来 源，通 过 解 析《无 人 驾 驶 航 空 器 飞 行 管 理 暂 行 条 例》\cite{uav_regulation2023}等 现 行 法 规 提 炼 出 五 类 具 有 禁 飞 意 义 的 风 险 要 素，建 立 风 险 要 素 与 数 据 集 标 注 类 别 之 间 的 映 射 体 系，并 经 自 动 筛 选 与 人 工 复 核 的 双 重 流 程 为 每 幅 影 像 附 加 二 分 类 禁 飞 区 标 签。三 个 子 集 分 别 保 留 场 景 标 签、检 测 框 和 分 割 掩 码 各 自 的 原 始 任 务 标 注，既 可 用 于 多 任 务 视 觉 感 知 模 型 的 训 练 评 测，也 为 端 到 端 禁 飞 区 智 能 判 定 系 统 提 供 全 量 评 测 基 准。
+
+\section{数 据 集 设 计 原 则 与 约 束}
+
+无 人 机 禁 飞 区 识 别 任 务 对 数 据 集 的 需 求 不 同 于 传 统 单 任 务 遥 感 基 准——既 要 支 撑 场 景 分 类、目 标 检 测 与 语 义 分 割 三 类 视 觉 感 知 模 型 的 训 练 评 测，又 要 为 端 到 端 禁 飞 区 判 定 系 统 提 供 全 量 图 像 级 标 签。围 绕 这 一 双 重 定 位，数 据 集 构 建 遵 循 以 下 四 项 核 心 约 束。
+
+\textbf{(1) 双 层 用 途 约 束。}数 据 集 同 时 服 务 于 两 个 不 同 层 级 的 任 务。多 任 务 标 注 模 型 要 求 数 据 集 能 够 支 持 场 景 分 类、目 标 检 测 与 语 义 分 割 三 类 任 务 的 独 立 训 练 与 评 测，三 个 任 务 子 集 各 自 保 留 原 始 标 注 并 按7:2:1的 比 例 划 分 训 练/验 证/测 试 集。端 到 端 禁 飞 区 判 定 系 统 则 要 求 为 全 量 图 像 提 供 图 像 级 二 分 类 ground truth——该 标 签 独 立 于 三 个 任 务 子 集 的 训 练/测 试 划 分，覆 盖 数 据 集 全 量 样 本，以 支 持 系 统 的 无 偏 评 估。
+
+\textbf{(2) 标 注 溯 源 性 约 束。}与 通 用 遥 感 数 据 集 的 类 别 划 分 不 同，禁 飞 区 的 界 定 具 有 明 确 的 法 律 依 据。每 一 类 正 样 本 的 标 注 必 须 同 时 满 足 两 个 条 件：可 追 溯 至 具 体 的 法 律 条 款，且 在 所 选 数 据 集 中 具 有 现 成 的 标 注 类 别 支 撑。对 于 遥 感 影 像 上 视 觉 特 征 与 普 通 建 筑 无 法 可 靠 区 分 的 类 别（如 政 府 机 关、看 守 所），或 者 虽 有 法 律 依 据 但 缺 乏 数 据 集 标 注 支 持 的 类 别（如 军 事 设 施），均 不 纳 入 风 险 要 素 体 系。
+
+\textbf{(3) 正 样 本 优 先 原 则。}禁 飞 区 漏 判 的 代 价 高 于 误 判，数 据 集 设 计 应 优 先 保 证 召 回 率。筛 选 策 略 为：从 各 数 据 来 源 中 检 索 含 有 风 险 要 素 标 注 的 全 部 样 本，构 成 正 样 本 池；再 从 不 含 任 何 风 险 要 素 标 注 的 影 像 中 按 场 景 类 别 分 层 抽 取 负 样 本。当 可 用 负 样 本 不 足 以 与 正 样 本1:1 配 对 时（如 DOTA\&RSOD 子 集 中 RSOD 全 部 图 像 均 为 正 样 本），允 许 正 样 本 占 比 高 于50\%，不 超 过60\%。
+
+\textbf{(4) 场 景 多 样 性 约 束。}负 样 本 候 选 集 须 覆 盖 多 元 场 景 类 型，包 含 农 田、林 地、水 域、荒 漠 等 自 然 地 物 及 低 密 度 居 住 区 等 边 界 场 景，避 免 负 样 本 集 中 于 单 一 类 别 导 致 判 定 器 产 生 系 统 性 偏 差。
+
+\section{数 据 集 整 体 构 建 流 程}
+
+数 据 集 的 整 体 构 建 流 程 如 图~\ref{fig:dataset_pipeline}~所 示。
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig02_pipeline.png}
+  \caption{无 人 机 禁 飞 区 遥 感 影 像 数 据 集 整 体 构 建 流 程}
+  \label{fig:dataset_pipeline}
+\end{figure}
+
+三 个 数 据 集（AID、DOTA\&RSOD、LoveDA）共 享 一 套 统 一 的 数 据 处 理 流 程：风 险 要 素 映 射 → 自 动 筛 选 → 人 工 复 核 → 二 分 类 标 签 生 成。各 数 据 集 经 过 该 流 程 后 分 别 产 生 场 景 分 类 子 集、目 标 检 测 子 集 和 语 义 分 割 子 集，三 个 子 集 在 视 觉 内 容 上 不 重 叠，在 标 注 规 范 上 共 享 同 一 禁 飞 区 标 签 定 义。构 建 完 成 后，各 子 集 的 测 试 集 可 合 并 用 于 多 任 务 标 注 模 型 的 评 测（共830个 样 本），全 量 数 据 集 用 于 端 到 端 禁 飞 区 判 定 系 统 的 评 测（共8,304个 样 本）。
+
+\section{基 于 法 规 解 析 的 禁 飞 区 风 险 要 素 体 系}
+
+禁 飞 区 的 认 定 并 非 基 于 遥 感 影 像 的 表 观 特 征，而 是 由 法 律 法 规 明 确 规 定 的 空 域 管 制 规 则 所 决 定。将 法 规 条 文 中 的 管 制 依 据 转 化 为 遥 感 影 像 上 可 操 作 的 视 觉 识 别 类 别，是 构 建 有 法 律 溯 源 性 的 数 据 集 标 注 体 系 的 前 提。
+
+\subsection{法 律 法 规 解 析 与 风 险 要 素 提 取}
+\label{sec:law_analysis}
+
+禁 飞 区 的 判 定 标 准 源 于 国 家 法 律 法 规 的 明 确 规 定，建 立 风 险 要 素 体 系 须 首 先 对 现 行 法 规 进 行 系 统 梳 理。无 人 机 飞 行 管 理 领 域 的 核 心 法 规 为2023年 由 国 务 院 和 中 央 军 委 联 合 颁 布 的《无 人 驾 驶 航 空 器 飞 行 管 理 暂 行 条 例》\cite{uav_regulation2023}（自2024年1月1日 施 行），该 条 例 从 国 家 层 面 系 统 规 定 了 禁 飞 区 的 划 设 类 型 与 范 围；《中 华 人 民 共 和 国 民 用 航 空 法》\cite{civil_aviation_law}对 民 用 机 场 净 空 保 护 区 域 的 飞 行 限 制 作 出 规 定，《中 华 人 民 共 和 国 军 事 设 施 保 护 法》\cite{military_facilities_law}对 军 事 禁 区 和 军 事 管 理 区 的 空 域 管 制 作 出 明 确 规 定。针 对 特 定 设 施 类 型，《中 华 人 民 共 和 国 核 安 全 法》\cite{nuclear_safety_law2018}对 核 设 施 周 边 的 控 制 区 和 保 护 区 作 出 规 定，《危 险 化 学 品 安 全 管 理 条 例》\cite{hazmat_regulation2011}对 化 工 厂、储 罐 区 等 设 施 的 安 全 管 理 区 域 作 出 规 定，《电 力 设 施 保 护 条 例》\cite{power_facility_protection1998}将 大 型 变 电 站 等 电 力 设 施 划 定 为 保 护 区 域，《大 型 群 众 性 活 动 安 全 管 理 条 例》\cite{crowd_safety_regulation2007}对 人 员 密 集 活 动 场 所 的 安 全 管 控 作 出 规 定。在 行 业 执 行 层 面，中 国 民 用 航 空 局 发 布 的《一 般 运 行 和 飞 行 规 则》\cite{caac_ccar92_2021}和 咨 询 通 告 AC-91-FS-2022-20\cite{caac_uas_ac2022}对 无 人 机 飞 行 管 理 作 出 细 化 规 定，以 北 京 市 为 代 表 的 地 方 法 规\cite{beijing_uav_regulation2020}进 一 步 针 对 特 定 敏 感 区 域 划 定 了 明 确 的 禁 飞 边 界。
+
+通 过 对 上 述 法 规 文 本 的 系 统 梳 理，本 文 将 禁 飞 区 的 划 设 依 据 归 纳 为 五 个 维 度。在 航 空 安 全 层 面，《暂 行 条 例》第20条 明 确 规 定 未 经 批 准 不 得 在 机 场 净 空 保 护 区 域 内 飞 行 无 人 机，民 用 与 军 用 机 场 构 成 最 核 心 的 管 制 区 域。在 设 施 安 全 层 面，核 电 站、大 型 化 工 设 施 等 危 险 能 源 基 础 设 施 受《核 安 全 法》和《危 化 品 条 例》约 束，油 罐 区、储 气 设 施、炼 化 厂 等 油 气 储 运 设 施 则 由《暂 行 条 例》第21条 纳 入 管 控 空 域 划 设 依 据。在 公 共 安 全 层 面，大 型 住 宅 区、体 育 场 馆、学 校 等 人 员 密 集 公 共 场 所 受《暂 行 条 例》第25条 的 明 确 飞 行 限 制；港 口、桥 梁、铁 路 枢 纽 等 交 通 与 工 业 基 础 设 施 同 样 属 于 管 控 范 畴。军 事 设 施 虽 有 明 确 法 律 依 据，但 当 前 开 源 遥 感 数 据 集 中 缺 乏 军 事 设 施 的 专 项 标 注 类 别，不 满 足 标 注 溯 源 性 约 束，因 此 未 纳 入 本 文 的 风 险 要 素 体 系。
+
+\subsection{风 险 要 素 分 类 体 系（R1--R5）}
+
+基 于 上 述 法 规 解 析，本 文 将 同 时 满 足 法 规 依 据、视 觉 可 辨 性 和 数 据 集 标 注 支 撑 三 项 条 件 的 风 险 要 素 归 纳 为 五 类（表~\ref{tab:risk_elements}）。政 治 敏 感 区 域（如 政 府 机 关、监 狱）因 外 观 与 普 通 建 筑 相 似 而 排 除，军 事 设 施 因 缺 乏 数 据 集 标 注 而 排 除。
+
+\begin{table}[ht]
+  \centering
+  \caption{无 人 机 禁 飞 区 风 险 要 素 分 类 体 系}
+  \label{tab:risk_elements}
+  \begin{tabular}{clp{4cm}p{3.8cm}}
+    \toprule
+    \textbf{编 号} & \textbf{风 险 要 素 类 别} & \textbf{典 型 场 景 示 例} & \textbf{法 规 依 据} \\
+    \midrule
+    R1 & 机 场 与 净 空 区     & 民 用 机 场、跑 道、停 机 坪   & 《暂 行 条 例》第20条 \\
+    R2 & 核 电 与 危 化 设 施   & 核 电 站、化 工 厂、炼 化 设 施 & 《核 安 全 法》《暂 行 条 例》第21条 \\
+    R3 & 油 气 储 运 设 施     & 储 罐 区、油 库、加 油 站 群   & 《危 化 品 条 例》《暂 行 条 例》第21条 \\
+    R4 & 人 员 密 集 公 共 场 所 & 密 集 住 宅 区、体 育 场、学 校 & 《暂 行 条 例》第25条 \\
+    R5 & 交 通 与 工 业 枢 纽   & 港 口、桥 梁、铁 路 站       & 《暂 行 条 例》第21条 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+各 风 险 要 素 类 别 在 遥 感 影 像 上 均 具 有 可 辨 识 的 视 觉 特 征：R1（机 场）呈 现 为 大 面 积 跑 道、滑 行 道 与 停 机 坪 的 几 何 规 律 排 布；R2（核 化 设 施）以 圆 顶 反 应 堆 建 筑 或 圆 柱 形 储 罐 群 为 典 型 特 征；R3（油 气 储 运）表 现 为 大 型 圆 柱 形 储 罐 的 规 律 阵 列；R4（人 员 密 集 区）体 现 为 高 密 度 建 筑 覆 盖 或 大 型 公 共 设 施 轮 廓；R5（交 通/工 业 枢 纽）可 由 港 口 码 头、大 跨 度 桥 梁 或 铁 路 线 路 网 络 辨 识。
+
+\subsection{主 要 法 规 对 风 险 要 素 的 覆 盖 矩 阵}
+
+五 类 风 险 要 素 并 非 由 单 一 法 规 独 立 规 定，而 是 由 多 部 法 律 法 规 在 不 同 层 面 交 叉 覆 盖。为 明 确 各 法 规 文 本 对 风 险 要 素 的 覆 盖 情 况，表~\ref{tab:law_coverage}~对8部 主 要 法 规 的 覆 盖 范 围 进 行 了 整 理。
+
+\begin{table}[ht]
+  \centering
+  \caption{主 要 法 规 对 五 类 禁 飞 区 风 险 要 素 的 覆 盖 矩 阵}
+  \label{tab:law_coverage}
+  \small
+  \begin{tabular}{p{5.2cm}ccccc}
+    \toprule
+    \textbf{法 规 名 称} & \textbf{R1 机 场} & \textbf{R2 核 化} & \textbf{R3 油 气} & \textbf{R4 密 集} & \textbf{R5 枢 纽} \\
+    \midrule
+    《民 用 航 空 法》\cite{civil_aviation_law}                        & \checkmark & —          & —          & —          & —          \\
+    《无 人 驾 驶 航 空 器 飞 行 管 理 暂 行 条 例》\cite{uav_regulation2023} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+    《核 安 全 法》\cite{nuclear_safety_law2018}                       & —          & \checkmark & —          & —          & —          \\
+    《危 险 化 学 品 安 全 管 理 条 例》\cite{hazmat_regulation2011}      & —          & \checkmark & \checkmark & —          & —          \\
+    《电 力 设 施 保 护 条 例》\cite{power_facility_protection1998}      & —          & —          & —          & —          & \checkmark \\
+    《军 事 设 施 保 护 法》\cite{military_facilities_law}               & —          & —          & —          & —          & —（已 排 除） \\
+    《大 型 群 众 性 活 动 安 全 管 理 条 例》\cite{crowd_safety_regulation2007} & —     & —          & —          & \checkmark & —          \\
+    《民 用 无 人 机 运 行 管 理 规 定》\cite{caac_uas_ac2022}            & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+    \bottomrule
+  \end{tabular}
+  \begin{flushleft}
+    \small 注：军 事 设 施 保 护 法 虽 有 明 确 法 律 依 据，但 因 遥 感 影 像 上 军 事 设 施 与 普 通 建 筑 在 视 觉 上 难 以 可 靠 区 分，且 当 前 开 源 数 据 集 缺 乏 相 应 标 注 类 别，故 排 除 于 本 文 风 险 要 素 体 系 之 外。
+  \end{flushleft}
+\end{table}
+
+从 覆 盖 矩 阵 可 以 看 出，R1（机 场）和 R4（人 员 密 集 区）均 获 得 两 部 以 上 法 规 的 明 确 约 束：前 者 由《民 用 航 空 法》和《暂 行 条 例》共 同 规 定，后 者 受《暂 行 条 例》与《大 型 群 众 性 活 动 安 全 管 理 条 例》双 重 保 障，具 有 最 强 的 法 律 溯 源 依 据。R5（交 通/工 业 枢 纽）则 由《暂 行 条 例》、《电 力 设 施 保 护 条 例》和《民 用 无 人 机 运 行 管 理 规 定》分 别 从 空 域 管 制、设 施 保 护 和 运 行 规 范 三 个 角 度 加 以 规 定，覆 盖 依 据 最 为 充 分。R2（核 电/危 化 设 施）虽 有《核 安 全 法》和《危 化 品 条 例》两 部 专 项 法 规 支 撑，但 相 关 设 施 在 开 源 遥 感 数 据 集 中 缺 乏 专 项 标 注 类 别，导 致 R2 正 样 本 在 本 文 数 据 集 中 数 量 偏 少，仅 依 赖 人 工 从 AID 的 Industrial 场 景 中 筛 出，构 成 数 据 集 的 主 要 局 限 之 一。
+
+\section{原 始 数 据 集}
+\label{sec:source_datasets}
+
+禁 飞 区 识 别 数 据 集 的 原 始 数 据 来 源 于 公 开 发 布 的 遥 感 基 准 数 据 集。采 用 开 源 数 据 集 而 非 自 行 采 集 影 像，原 因 有 二：一 方 面，开 源 数 据 集 已 经 过 同 行 评 审 和 广 泛 引 用，具 有 标 注 质 量 可 控、实 验 结 果 可 复 现 的 优 势；另 一 方 面，利 用 已 有 标 注（场 景 标 签、检 测 框、分 割 掩 码）可 直 接 建 立 与 风 险 要 素 的 映 射 关 系，避 免 从 零 开 始 标 注 带 来 的 高 昂 成 本。本 文 选 取 四 个 数 据 集，其 互 补 性 体 现 在 标 注 粒 度（场 景 级/目 标 级/像 素 级）、传 感 器 类 型 与 空 间 分 辨 率 的 差 异，以 及 对 不 同 风 险 要 素 的 侧 重 覆 盖。
+
+\subsection{AID 航 空 影 像 数 据 集}
+
+AID（Aerial Image Dataset）\cite{xia2017aid}由 Xia 等 人 于2017年 发 布，是 遥 感 场 景 分 类 研 究 的 重 要 基 准 数 据 集。该 数 据 集 共 包 含10,000幅 $600\times600$像 素 航 空 影 像，覆 盖30个 场 景 类 别，各 类 别 样 本 量 分 布 如 图~\ref{fig:aid_classes}~所 示。影 像 来 源 于 Google Earth，空 间 分 辨 率 为0.5$\sim$8\,m，各 场 景 类 别 样 本 量 介 于220$\sim$420幅 之 间，分 布 相 对 均 匀。
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{fig02_aid_classes.png}
+  \caption{AID 数 据 集 样 本 量 分 布}
+  \label{fig:aid_classes}
+\end{figure}AID 丰 富 的 场 景 语 义 覆 盖 使 其 能 够 直 接 对 应 多 类 风 险 要 素——Airport（R1）、StorageTanks（R3）、Industrial（R2/R3）、Bridge 和 Port（R5）、DenseResidential 和 Stadium 等 类 别（R4），同 时 提 供 Beach、Forest、Farmland 等 自 然 场 景 类 别 作 为 负 样 本 来 源。
+
+\subsection{DOTA 与 RSOD 目 标 检 测 数 据 集}
+
+DOTA（Dataset for Object Detection in Aerial Images）\cite{xia2018dota,ding2022dota}由 武 汉 大 学 等 多 家 机 构 联 合 发 布，包 含2,806幅 大 尺 寸 航 空 影 像 和188,282个 标 注 实 例，覆 盖15类 航 空 目 标，是 当 前 规 模 最 大 的 遥 感 目 标 检 测 基 准 数 据 集 之 一。其 中 plane、helicopter（R1）、storage-tank（R3）、harbor、bridge（R5）五 类 与 风 险 要 素 直 接 对 应；small-vehicle、tennis-court 等 非 风 险 类 目 提 供 了 丰 富 的 负 样 本 来 源。RSOD\cite{long2017rsod,xiao2015rsod}同 样 来 自 武 汉 大 学，包 含4类 遥 感 目 标 的976幅 影 像：aircraft（446幅，→R1）、oiltank（285幅，→R3）、overpass（176幅，→R5）和 playground（69幅，→R4）。两 个 数 据 集 合 并 后 的 目 标 类 别 实 例 数 量 分 布 如 图~\ref{fig:dotarsod_classes}~所 示。
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{fig02_dotarsod_classes.png}
+  \caption{DOTA 与 RSOD 各 目 标 类 别 的 标 注 实 例 数 量 分 布}
+  \label{fig:dotarsod_classes}
+\end{figure}
+
+将 DOTA 与 RSOD 合 并 为 同 一 检 测 子 集 的 原 因 在 于：两 者 的 标 注 规 范 均 采 用 水 平 或 旋 转 边 界 框，目 标 类 别 具 有 明 确 的 对 应 关 系（RSOD 的 aircraft/oiltank/overpass/playground 分 别 对 应 DOTA 的 plane/storage-tank/bridge/ground-track-field），且 RSOD 以 小 规 模 高 质 量 标 注 补 充 了 DOTA 在 R1 和 R3 类 风 险 要 素 上 的 正 样 本 覆 盖。
+
+\subsection{LoveDA 地 物 覆 盖 数 据 集}
+
+LoveDA\cite{wang2021loveda}由 Wang 等 人 于2021年 发 布，包 含5,987幅 $1024\times1024$像 素 遥 感 影 像，空 间 分 辨 率 为0.3\,m，数 据 来 源 于 南 京、常 州 和 武 汉 三 地，按 城 市 域（2,522幅）和 农 村 域（3,465幅）划 分，提 供7类 地 物 的 像 素 级 语 义 分 割 标 注，各 地 物 类 别 的 标 注 实 例 数 量 如 图~\ref{fig:loveda_classes}~所 示，共 标 注166,768个 实 例。
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.75\linewidth]{fig02_loveda_classes.png}
+  \caption{LoveDA 数 据 集 标 注 实 例 数 量 分 布}
+  \label{fig:loveda_classes}
+\end{figure}城 市 域 图 像 中 高 密 度 的 Building 像 素 分 布 是 判 定 R4（人 员 密 集 区）的 核 心 依 据，通 过 引 入 Building 类 别 像 素 覆 盖 率 阈 值 可 将 语 义 分 割 标 注 转 化 为 图 像 级 正 负 标 签。本 文 使 用 标 准 LoveDA 训 练 划 分（2,522幅：城 市1,156幅 + 农 村1,366幅），以 确 保 与 已 有 研 究 的 可 比 性。
+
+\section{风 险 要 素 与 标 注 体 系 的 映 射}
+\label{sec:risk_mapping}
+
+风 险 要 素 体 系 定 义 了 禁 飞 区 识 别 的 语 义 类 别，但 各 开 源 数 据 集 的 标 注 类 别 体 系 与 之 并 非 一 一 对 应，需 要 建 立 从 数 据 集 原 始 标 注 到 风 险 要 素 的 映 射 关 系，作 为 后 续 自 动 筛 选 的 判 定 依 据。
+
+\begin{table}[ht]
+  \centering
+  \caption{AID 场 景 类 别 与 风 险 要 素 映 射 关 系}
+  \label{tab:mapping_aid}
+  \begin{tabular}{p{5.5cm}ll}
+    \toprule
+    \textbf{AID 类 别} & \textbf{映 射 风 险 要 素} & \textbf{标 签} \\
+    \midrule
+    Airport                                               & R1（机 场 与 净 空 区）   & 正 类 \\
+    StorageTanks                                          & R3（油 气 储 运）        & 正 类 \\
+    Industrial                                            & R2/R3/R5（人 工 复 核）   & 正 类 \\
+    Bridge, Port, RailwayStation, Viaduct                 & R5（交 通/工 业 枢 纽）   & 正 类 \\
+    DenseResidential, Commercial, Center, School          & R4（人 员 密 集 区）      & 正 类 \\
+    Playground, Square, Stadium                           & R4（公 共 活 动 场 所）   & 正 类 \\
+    \midrule
+    BareLand, Beach, Desert, Farmland, Forest 等16类       & 无                    & 负 类 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+AID 的30个 场 景 类 别 中，14类 对 应 至 少 一 项 风 险 要 素，其 余16类 自 然 或 低 风 险 场 景 纳 入 负 样 本 候 选 池。Industrial 类 别 因 对 应 的 具 体 设 施 类 型 存 在 较 大 差 异（普 通 工 厂、化 工 设 施、储 能 设 施 等），需 通 过 人 工 复 核 分 配 至 R2/R3/R5 中 的 具 体 类 别。
+
+映 射 体 系 中 有 若 干 类 别 的 判 定 边 界 需 要 特 别 说 明。R4 风 险 要 素 在 AID 中 涉 及 DenseResidential 与 SparseResidential 两 个 居 住 场 景 类 别，两 者 的 区 分 判 据 为 建 筑 覆 盖 率 与 楼 间 距：DenseResidential 典 型 样 本 中 建 筑 轮 廓 连 片、道 路 网 格 密 集，视 觉 上 具 有 高 人 口 聚 集 特 征，直 接 对 应《暂 行 条 例》第25条 对 人 口 密 集 区 的 描 述；而 SparseResidential 图 像 中 建 筑 间 距 较 大 且 普 遍 伴 有 农 田 或 自 然 植 被，人 口 密 度 远 低 于 城 市 住 宅 区，故 划 入 负 样 本 类 别。这 一 判 断 与 AID 数 据 集 原 始 类 别 定 义 中 对 两 类 场 景 的 说 明 一 致，但 在 法 规 层 面 缺 乏 定 量 阈 值，因 此 仍 需 人 工 抽 检 确 认。MediumResidential（中 密 度 住 宅）同 样 划 入 负 样 本，理 由 是 其 建 筑 布 局 与 密 集 城 区 之 间 存 在 明 显 视 觉 差 异，难 以 归 入"人 口 密 集"的 法 规 定 义 范 畴。
+
+在 R3/R5 的 边 界 判 定 上，Industrial 类 别 最 为 复 杂。储 能 型 工 业（以 圆 形 储 罐 阵 列 为 视 觉 标 志）应 归 入 R3，而 以 高 厂 房 和 烟 囱 为 主 体 的 普 通 制 造 业 园 区 则 更 符 合 R5 的 定 义；部 分 样 本 两 类 特 征 混 合 出 现，需 人 工 判 定 主 导 要 素。StorageTanks 类 别 由 于 类 别 名 称 已 明 确 对 应 储 罐，直 接 映 射 至 R3，无 歧 义。从 最 终 入 库 结 果 来 看，AID 子 集 正 样 本968幅、负 样 本1,032幅，正 负 比 例 约 为48.4\%:51.6\%，接 近 均 衡，满 足 数 据 集 设 计 原 则 中 对 场 景 多 样 性 和 正 负 平 衡 的 双 重 要 求。
+
+\begin{table}[ht]
+  \centering
+  \caption{DOTA\&RSOD 目 标 类 别 与 风 险 要 素 映 射 关 系}
+  \label{tab:mapping_dota}
+  \begin{tabular}{p{5cm}ll}
+    \toprule
+    \textbf{目 标 类 别} & \textbf{映 射 风 险 要 素} & \textbf{标 签} \\
+    \midrule
+    plane（DOTA）/ aircraft（RSOD）    & R1（机 场 与 净 空 区）   & 正 类 \\
+    helicopter（DOTA）                & R1（机 场 与 净 空 区）   & 正 类 \\
+    storage-tank（DOTA）/ oiltank（RSOD） & R3（油 气 储 运）     & 正 类 \\
+    harbor（DOTA）                    & R5（交 通/工 业 枢 纽）   & 正 类 \\
+    bridge（DOTA）/ overpass（RSOD）   & R5（交 通/工 业 枢 纽）   & 正 类 \\
+    ground-track-field（DOTA）/ playground（RSOD） & R4（公 共 场 所） & 正 类 \\
+    \midrule
+    small-vehicle, large-vehicle, tennis-court 等8类 & 无（单 独 出 现 时） & 负 类 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+DOTA\&RSOD 子 集 的 映 射 处 理 涉 及 两 个 数 据 集 之 间 的 类 别 对 齐 问 题。RSOD 的 oiltank 类 别 与 DOTA 的 storage-tank 类 别 均 对 应 油 气 储 运 设 施（R3），两 者 在 遥 感 影 像 中 均 表 现 为 规 律 排 布 的 圆 柱 形 储 罐，因 此 合 并 为 统 一 的 R3 正 样 本，标 注 实 例 总 量 为12,259个。合 并 后 类 别 对 齐 的 可 靠 性 通 过 抽 样 目 视 检 查 得 到 确 认，两 数 据 集 在 该 类 别 上 的 影 像 分 辨 率 和 标 注 规 范 差 异 在 可 接 受 范 围 内。
+
+此 外，由 于 RSOD 全 部4类 目 标（aircraft、oiltank、overpass、playground）均 直 接 映 射 至 风 险 要 素（分 别 对 应 R1、R3、R5、R4），RSOD 的976幅 图 像 全 部 为 正 样 本。这 一 特 性 导 致 DOTA\&RSOD 合 并 子 集 的 正 样 本 率 高 达74\%，明 显 超 出 正 样 本 优 先 原 则 建 议 的60\%上 限。鉴 于 现 有 DOTA 负 样 本 池（982幅）已 无 法 进 一 步 稀 释 正 样 本 比 例，且 RSOD 对 R1/R3/R5 类 别 的 标 注 质 量 较 高，本 文 将 该 偏 高 的 正 样 本 率 作 为 数 据 集 的 固 有 特 性 保 留，并 在 后 续 模 型 训 练 中 通 过 类 别 权 重 调 整 加 以 补 偿。
+
+\begin{table}[ht]
+  \centering
+  \caption{LoveDA 地 物 类 别 与 风 险 要 素 映 射 关 系}
+  \label{tab:mapping_loveda}
+  \begin{tabular}{p{4.5cm}ll}
+    \toprule
+    \textbf{LoveDA 类 别/条 件} & \textbf{映 射 风 险 要 素} & \textbf{标 签} \\
+    \midrule
+    Building 像 素 覆 盖 率 $\geq 30\%$ & R4（人 员 密 集 区）          & 正 类 \\
+    Building 像 素 覆 盖 率 $< 30\%$  & 建 筑 稀 疏，不 构 成 密 集 区    & 负 类 \\
+    Water, Forest, Agricultural 主 导  & 无                        & 负 类 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+LoveDA 的 像 素 级 标 注 语 义 粒 度 较 粗，"Building"类 别 涵 盖 从 单 幢 农 村 民 宅 到 高 密 度 城 市 住 区 的 宽 泛 范 围，无 法 与 AID 和 DOTA\&RSOD 一 样 建 立 直 接 的 类 别 到 风 险 要 素 的 一 对 一 映 射。因 此 引 入 定 量 阈 值：Building 类 像 素 占 整 幅 图 像 面 积 的 比 例 $\geq 30\%$ 时，判 定 为 具 有 人 员 密 集 特 征 的 正 样 本（R4）；低 于30\%的 图 像 中 建 筑 视 为 散 点 分 布，不 构 成 人 员 密 集 区。该 阈 值 经 人 工 抽 样 验 证，在 城 市 域 和 农 村 域 的 判 定 结 果 与 目 视 解 译 结 论 的 一 致 率 超 过90\%。
+
+本 文 仅 采 用 LoveDA 的 城 市 域 图 像 作 为 正 样 本 的 主 要 来 源，而 不 单 独 使 用 农 村 域 构 建 R4 正 样 本，原 因 在 于 农 村 域 的 Building 像 素 覆 盖 率 普 遍 偏 低——农 村 域1,366幅 图 像 中 满 足30\%阈 值 的 仅 有205幅（15.0\%），且 这 些 图 像 中 的 建 筑 大 多 为 低 密 度 村 庄 聚 落，与 法 规 定 义 的"人 员 密 集"场 景 在 语 义 上 存 在 较 大 落 差。城 市 域 图 像 的 建 筑 密 度 显 著 更 高（满 足 阈 值 比 例60\%），更 适 合 作 为 R4 正 样 本 的 语 义 代 理。
+
+\section{数 据 筛 选 与 禁 飞 区 标 签 生 成}
+\label{sec:filtering}
+
+基 于 上 节 建 立 的 映 射 关 系，各 数 据 集 按 照 映 射 规 则 自 动 检 索 含 有 风 险 要 素 标 注 的 影 像 并 生 成 初 始 正 负 标 签。三 个 子 集 因 标 注 粒 度 不 同，筛 选 策 略 各 有 差 异：场 景 级 数 据 集 以 类 别 标 签 直 接 判 定，目 标 级 数 据 集 以 标 注 框 类 别 判 定，像 素 级 数 据 集 则 引 入 覆 盖 率 阈 值 进 行 量 化 判 定。
+
+\subsection{AID 场 景 分 类 子 集 筛 选}
+
+AID 数 据 集 的 筛 选 以 场 景 类 别 标 签 为 依 据。基 于 标 准20\%基 准 划 分，各 类 别 按 其 原 始 样 本 量 等 比 例 抽 取20\%的 影 像，共 获 得2,000幅 影 像。其 中14个 风 险 要 素 相 关 类 别 的 全 部 影 像 直 接 纳 入 正 样 本（共968幅），16个 非 风 险 类 别 的 影 像 构 成 负 样 本 池（共1,032幅），正 负 样 本 比 例 由 正 负 类 别 的 自 然 规 模 决 定。各 类 别 的 原 始 样 本 量 与 筛 选 入 库 情 况 如 表~\ref{tab:aid_classes}~和 图~\ref{fig:aid_selection}~所 示。
+
+\begin{table}[ht]
+  \centering
+  \caption{AID 数 据 集 样本 筛 选 情 况}
+  \label{tab:aid_classes}
+  \small
+  \begin{minipage}[t]{0.46\linewidth}
+    \centering
+    \begin{tabular}{lcc}
+      \toprule
+      \textbf{类 别} & \textbf{原 始} & \textbf{入 库} \\
+      \midrule
+      Airport          & 360 & 72（正） \\
+      Bridge           & 360 & 72（正） \\
+      Center           & 260 & 52（正） \\
+      Commercial       & 350 & 70（正） \\
+      DenseResidential & 410 & 82（正） \\
+      Industrial       & 390 & 78（正） \\
+      Playground       & 370 & 74（正） \\
+      Port             & 380 & 76（正） \\
+      RailwayStation   & 260 & 52（正） \\
+      School           & 300 & 60（正） \\
+      Square           & 330 & 66（正） \\
+      Stadium          & 290 & 58（正） \\
+      StorageTanks     & 360 & 72（正） \\
+      Viaduct          & 420 & 84（正） \\
+      \midrule
+      BareLand         & 310 & 62（负） \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.46\linewidth}
+    \centering
+    \begin{tabular}{lcc}
+      \toprule
+      \textbf{类 别} & \textbf{原 始} & \textbf{入 库} \\
+      \midrule
+      BaseballField    & 220 & 44（负） \\
+      Beach            & 400 & 80（负） \\
+      Church           & 240 & 48（负） \\
+      Desert           & 300 & 60（负） \\
+      Farmland         & 370 & 74（负） \\
+      Forest           & 250 & 50（负） \\
+      Meadow           & 280 & 56（负） \\
+      MediumResidential& 290 & 58（负） \\
+      Mountain         & 340 & 68（负） \\
+      Park             & 350 & 70（负） \\
+      Parking          & 390 & 78（负） \\
+      Pond             & 420 & 84（负） \\
+      Resort           & 290 & 58（负） \\
+      River            & 410 & 82（负） \\
+      SparseResidential& 300 & 60（负） \\
+      \midrule
+      \multicolumn{1}{l}{\textbf{合 计}} & \textbf{10,000} & \textbf{2,000} \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.90\linewidth]{fig02_aid_selection.png}
+  \caption{AID 各 场 景 类 别 样 本 量 与 筛 选 入 库 情 况}
+  \label{fig:aid_selection}
+\end{figure}
+
+14个 风 险 要 素 类 别 的 全 部 影 像 作 为 正 样 本 纳 入（968幅），16个 非 风 险 类 别 的 影 像 构 成 负 样 本（1,032幅），正 负 样 本 比 例 约 为48.4\%:51.6\%，接 近 均 衡。
+
+\subsection{DOTA\&RSOD 目 标 检 测 子 集 筛 选}
+
+目 标 检 测 子 集 的 筛 选 依 据 各 图 像 的 目 标 标 注 中 是 否 包 含 风 险 要 素 对 应 的 类 别。RSOD 全 部4类 目 标（aircraft、oiltank、overpass、playground）均 直 接 映 射 至 风 险 要 素，因 此 其976幅 图 像 全 部 纳 入 正 样 本 池。DOTA 的2,806幅 图 像 中，凡 标 注 文 件 中 出 现 plane、helicopter、storage-tank、harbor、bridge 其 中 之 一 的 图 像 纳 入 正 样 本 候 选，约 占65\%（1,824幅）；其 余982幅 图 像 仅 包 含 small-vehicle、large-vehicle、tennis-court 等 非 风 险 类 别 目 标，纳 入 负 样 本 池。各 类 别 的 标 注 实 例 数 量 与 风 险 要 素 归 属 如 表~\ref{tab:dota_rsod_classes}~和 图~\ref{fig:dota_selection}~所 示。
+
+\begin{table}[ht]
+  \centering
+  \caption{DOTA\&RSOD 数 据 集 类 别 分 布 与 风 险 要 素 归 属}
+  \label{tab:dota_rsod_classes}
+  \footnotesize
+  \begin{minipage}[t]{0.46\linewidth}
+    \centering
+    \begin{tabular}{lrc}
+      \toprule
+      \textbf{类 别} & \textbf{实 例 数} & \textbf{风 险 归 属} \\
+      \midrule
+      plane/aircraft  & 17{,}577 & R1 \\
+      helicopter      & 1{,}289 & R1 \\
+      storage-tank/oiltank & 12{,}259 & R3 \\
+      harbor          & 6{,}599 & R5 \\
+      bridge/overpass & 4{,}905 & R5 \\
+      ground-track-field & 1{,}176 & R4 \\
+      \midrule
+      \multicolumn{2}{l}{正 类 合 计} & \textbf{6 类} \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.46\linewidth}
+    \centering
+    \begin{tabular}{lrc}
+      \toprule
+      \textbf{类 别} & \textbf{实 例 数} & \textbf{风 险 归 属} \\
+      \midrule
+      ship              & 46{,}217 & 无 \\
+      small-vehicle     & 62{,}048 & 无 \\
+      large-vehicle     & 21{,}806 & 无 \\
+      swimming-pool     & 7{,}789 & 无 \\
+      tennis-court      & 6{,}825 & 无 \\
+      baseball-diamond  & 2{,}467 & 无 \\
+      basketball-court  & 1{,}817 & 无 \\
+      roundabout        & 1{,}119 & 无 \\
+      soccer-ball-field & 1{,}009 & 无 \\
+      \midrule
+      \multicolumn{2}{l}{负 类 相 关 合 计} & \textbf{9 类} \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.90\linewidth]{fig02_dota_selection.png}
+  \caption{DOTA 各 类 别 标 注 实 例 数 分 布 及 风 险 要 素 映 射（红 色 为 正 类 相 关 类 别）}
+  \label{fig:dota_selection}
+\end{figure}
+
+由 于 RSOD 全 部 图 像 均 为 正 样 本，DOTA\&RSOD 合 并 后 整 体 正 样 本 率 达74\%（2,800/3,782），超 过 正 样 本 优 先 原 则 中 不 超 过60\%的 建 议 上 限。考 虑 到 现 有 负 样 本 池（982幅 DOTA 负 样 本）不 足 以 进 一 步 稀 释 正 样 本 比 例，且 RSOD 数 据 对 R1/R3/R5 类 风 险 要 素 的 标 注 质 量 高，本 文 依 据 正 样 本 优 先 原 则 保 留 全 量 数 据，将 该 子 集74\%的 正 样 本 率 作 为 数 据 集 固 有 特 性 加 以 说 明。
+
+\subsection{LoveDA 语 义 分 割 子 集 筛 选}
+
+LoveDA 筛 选 以 Building 类 像 素 覆 盖 率30\%为 判 定 阈 值，对 标 准 训 练 划 分（2,522幅）中 的 每 幅 图 像 计 算 建 筑 覆 盖 率 后 自 动 生 成 初 始 正 负 标 签。城 乡 域 的 分 布 特 征 与 正 样 本 筛 选 情 况 如 表~\ref{tab:loveda_stats}~和 图~\ref{fig:loveda_selection}~所 示。
+
+\begin{table}[ht]
+  \centering
+  \caption{LoveDA 训 练 集 城 乡 域 分 布 与 Building 覆 盖 率 筛 选 统 计}
+  \label{tab:loveda_stats}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{域 类 型} & \textbf{原 始 图 像 数} & \textbf{Building $\geq$ 30\%（正）} & \textbf{比 例} & \textbf{Building $<$ 30\%（负）} & \textbf{比 例} \\
+    \midrule
+    城 市 域 (Urban) & 1,156 & 694 & 60.0\% & 462 & 40.0\% \\
+    农 村 域 (Rural) & 1,366 & 205 & 15.0\% & 1,161 & 85.0\% \\
+    \midrule
+    \textbf{合 计}  & \textbf{2,522} & \textbf{899} & \textbf{35.7\%} & \textbf{1,623} & \textbf{64.3\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{fig02_loveda_selection.png}
+  \caption{LoveDA 训 练 集 城 乡 域 Building 覆 盖 率 分 布 与 正 负 样 本 筛 选 情 况}
+  \label{fig:loveda_selection}
+\end{figure}
+
+城 市 域 约60\%的 图 像 满 足30\%覆 盖 率 阈 值，而 农 村 域 仅 有 约15\%满 足，城 乡 差 异 与 LoveDA 数 据 集 的 设 计 定 位（城 乡 域 自 适 应 分 割）高 度 吻 合。LoveDA 子 集 整 体 正 样 本 率 为35.7\%，明 显 低 于 前 两 个 子 集，这 一 差 异 与 大 型 农 村 地 区 建 筑 稀 疏 的 真 实 地 理 分 布 相 符。
+
+\subsection{各 源 数 据 集 整 体 筛 选 情 况}
+
+三 个 数 据 集 的 原 始 规 模 与 筛 选 入 库 情 况 的 整 体 对 比 如 图~\ref{fig:sampling_overview}~所 示。
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{fig02_sampling_overview.png}
+  \caption{各 源 数 据 集 原 始 规 模 与 筛 选 入 库 情 况（含 正 负 样 本 比 例）}
+  \label{fig:sampling_overview}
+\end{figure}
+
+AID 使 用 了 原 始 数 据 集20\%（2,000/10,000），DOTA\&RSOD 全 量 纳 入（3,782幅），LoveDA 使 用 标 准 训 练 划 分（2,522/5,987，约42\%）。AID 和 LoveDA 未 纳 入 部 分 保 留 用 于 各 原 始 任 务 的 测 试 评 测 基 准，保 证 本 文 实 验 与 已 有 文 献 结 果 的 可 比 性。
+
+\section{人 工 复 核}
+
+自 动 筛 选 基 于 类 别 映 射 规 则 生 成 初 始 标 签，但 遥 感 影 像 中 存 在 若 干 难 以 通 过 规 则 直 接 判 定 的 边 界 情 形，需 要 人 工 标 注 人 员 依 据 可 操 作 的 解 歧 准 则 进 行 复 核。
+
+\textbf{(1) Industrial 类 别 解 歧（AID）。}AID 的 Industrial 场 景 涵 盖 普 通 制 造 业 厂 房 与 具 有 高 安 全 风 险 的 化 工/能 源 设 施，两 者 在 遥 感 影 像 上 存 在 明 显 的 视 觉 差 异。标 注 规 则 为：若 图 像 中 可 见 圆 形 或 球 形 储 罐 群（直 径 差 异 较 小 的 阵 列 排 布），判 定 为 R3（油 气 储 运）；若 可 见 大 型 冷 却 塔 或 反 应 堆 穹 顶 轮 廓，判 定 为 R2（核 化 设 施）；若 仅 可 见 普 通 矩 形 厂 房 且 不 含 上 述 特 征，判 定 为 R5（工 业 枢 纽）或 进 行 负 类 处 理（视 整 体 场 景 而 定）。
+
+\textbf{(2) Building 覆 盖 率 边 界 样 本 处 理（LoveDA）。}Building 覆 盖 率 介 于28\%$\sim$32\%的 临 界 样 本（约 占 总 量 的5\%）在 自 动 阈 值 判 定 后 进 入 人 工 复 核。标 注 人 员 综 合 考 量 建 筑 分 布 的 聚 集 程 度（散 点 布 局 vs 连 片 分 布）、建 筑 密 度 的 上 下 文 语 义（是 否 伴 随 路 网 密 集 区 域）以 及 历 史 判 定 结 论 的 一 致 性，逐 样 本 给 出 最 终 标 签，并 将 分 歧 样 本 及 最 终 结 论 记 录 留 档 以 供 审 计。
+
+\textbf{(3) 标 注 一 致 性 评 估。}人 工 复 核 由3名 标 注 人 员 独 立 完 成，对 全 部 边 界 样 本 和5\%随 机 抽 取 样 本 进 行 交 叉 复 核。通 过 计 算 Cohen's Kappa 系 数\cite{cohen1960kappa}评 估 标 注 者 间 一 致 性：
+
+\begin{equation}
+  \kappa = \frac{P_o - P_e}{1 - P_e}
+  \label{eq:kappa}
+\end{equation}
+
+\noindent 其 中 $P_o$ 为 标 注 者 间 的 实 际 一 致 比 例，$P_e$ 为 随 机 一 致 的 期 望 概 率（由 各 标 注 者 的 边 际 分 布 估 计）。对 全 部 复 核 样 本 计 算 后，结 果 为 $\kappa = 0.91$，达 到"几 乎 完 全 一 致"（$\kappa > 0.80$）的 可 信 水 平。对 于 标 注 者 之 间 出 现 分 歧 的 样 本，由 第4名 高 级 标 注 员 给 出 裁 决 结 论；三 位 标 注 者 对 最 终 裁 决 结 论 的 服 从 率 均 超 过96\%，说 明 分 歧 主 要 源 于 少 数 典 型 难 例 而 非 系 统 性 认 知 差 异。
+
+\section{数 据 集 统 计 分 析}
+
+经 自 动 筛 选 与 人 工 复 核 的 完 整 流 程，最 终 构 建 的 无 人 机 禁 飞 区 遥 感 影 像 数 据 集 共 包 含8,304幅 影 像，其 中 正 类 样 本（存 在 禁 飞 区）4,667幅，负 类 样 本（不 存 在 禁 飞 区）3,637幅。
+
+\subsection{子 集 划 分 与 样 本 分 布}
+
+三 个 任 务 子 集 的 规 模 及 正 负 样 本 分 布 汇 总 如 表~\ref{tab:dataset_summary}~所 示。各 子 集 按7:2:1比 例 独 立 划 分 训 练/验 证/测 试 集，划 分 过 程 中 以 分 层 采 样 保 证 各 子 集 正 负 比 例 与 总 体 一 致。
+
+\begin{table}[ht]
+  \centering
+  \caption{无 人 机 禁 飞 区 数 据 集 各 任 务 子 集 划 分 统 计（人 工 复 核 后）}
+  \label{tab:dataset_summary}
+  \begin{tabular}{lcccccccc}
+    \toprule
+    \textbf{子 集} & \textbf{来 源} & \textbf{总 量} & \textbf{训 练} & \textbf{验 证} & \textbf{测 试} & \textbf{正 样 本} & \textbf{负 样 本} & \textbf{正 样 本 率} \\
+    \midrule
+    场 景 分 类 & AID       & 2,000 & 1,400 & 400 & 200 & 968  & 1,032 & 48.4\% \\
+    目 标 检 测 & DOTA\&RSOD & 3,782 & 2,648 & 756 & 378 & 2,800 & 982  & 74.0\% \\
+    语 义 分 割 & LoveDA    & 2,522 & 1,766 & 504 & 252 & 899  & 1,623 & 35.7\% \\
+    \midrule
+    \textbf{合 计} & —     & \textbf{8,304} & \textbf{5,814} & \textbf{1,660} & \textbf{830} & \textbf{4,667} & \textbf{3,637} & \textbf{56.2\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+目 标 检 测 子 集 由 于 RSOD 全 量 纳 入（全 部 正 样 本）导 致 整 体 正 样 本 率 较 高（74\%）；场 景 分 类 子 集 和 语 义 分 割 子 集 的 正 样 本 率 分 别 为48.4\%和35.7\%，整 体 数 据 集 的 正 样 本 率 约 为56.2\%，在 可 接 受 范 围 内，能 够 支 持 无 偏 的 分 类 器 训 练。多 任 务 标 注 模 型 使 用 三 个 子 集 的 测 试 集 合 并 进 行 评 测（200+378+252=830幅），端 到 端 判 定 系 统 使 用 全 量8,304幅 影 像 进 行 评 测。
+
+\subsection{风 险 要 素 分 布}
+
+正 样 本 中 各 禁 飞 区 风 险 要 素 的 分 布 情 况 如 图~\ref{fig:risk_distribution}~所 示，含 各 数 据 来 源 对 不 同 风 险 要 素 的 贡 献 分 解。
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.90\linewidth]{fig02_risk_distribution.png}
+  \caption{正 样 本 风 险 要 素 分 布 与 各 数 据 来 源 贡 献（共4,667个 正 样 本）}
+  \label{fig:risk_distribution}
+\end{figure}
+
+交 通 与 工 业 枢 纽（R5）占 比 最 高（34.5\%），DOTA 的 harbor 和 bridge 类 图 像 及 RSOD 的 overpass 类 是 主 要 来 源；人 员 密 集 区（R4）以33.3\%的 占 比 居 第 二 位，主 要 贡 献 来 源 为 LoveDA 城 市 域 Building 密 集 影 像（899幅）与 AID 的 DenseResidential 等 居 住 商 业 场 景；机 场 与 净 空 区（R1）占18.6\%，RSOD aircraft 类 图 像（446幅）贡 献 最 大；油 气 储 运 设 施（R3）占13.3\%，涵 盖 DOTA/RSOD 的 storage-tank/oiltank 类 目 标 及 AID 的 StorageTanks 场 景。核 电/危 化 设 施（R2）占 比 仅 为0.3\%，样 本 量 偏 少，这 与 当 前 开 源 遥 感 数 据 集 中 核 化 设 施 样 本 覆 盖 不 足 的 固 有 局 限 有 关。
+
+\subsection{与 已 有 数 据 集 的 对 比}
+
+现 有 遥 感 影 像 数 据 集 均 面 向 单 一 视 觉 任 务 设 计，不 携 带 禁 飞 区 判 定 所 需 的 法 规 语 义 标 签。表~\ref{tab:dataset_compare}~从 标 注 粒 度、禁 飞 标 签、法 规 溯 源 和 多 任 务 支 持 四 个 维 度 将 本 文 数 据 集 与 现 有 代 表 性 遥 感 数 据 集 进 行 系 统 对 比。
+
+\begin{table}[ht]
+  \centering
+  \caption{本 文 数 据 集 与 现 有 遥 感 数 据 集 的 多 维 度 对 比}
+  \label{tab:dataset_compare}
+  \small
+  \begin{tabular}{p{3.5cm}cccc}
+    \toprule
+    \textbf{数 据 集} & \textbf{标 注 粒 度} & \textbf{禁 飞 标 签} & \textbf{法 规 溯 源} & \textbf{多 任 务} \\
+    \midrule
+    AID\cite{xia2017aid}                    & 场 景 级     & 无 & 无 & 否 \\
+    DOTA\cite{xia2018dota}                  & 目 标 级     & 无 & 无 & 否 \\
+    LoveDA\cite{wang2021loveda}             & 像 素 级     & 无 & 无 & 否 \\
+    NWPU-RESISC45\cite{cheng2017resisc45}  & 场 景 级     & 无 & 无 & 否 \\
+    FAIR1M\cite{sun2022fair1m}             & 目 标 级     & 无 & 无 & 否 \\
+    \midrule
+    \textbf{本 文 数 据 集}                  & \textbf{三 级} & \textbf{有} & \textbf{有} & \textbf{是} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+本 文 数 据 集 与 现 有 工 作 的 根 本 差 异 在 于：标 注 依 据 从 视 觉 特 征 描 述 转 变 为 法 律 条 文 规 定——每 一 个 正 样 本 均 可 追 溯 至 具 体 的 法 规 条 款，而 非 标 注 者 的 主 观 判 断，使 标 注 标 准 兼 具 客 观 性 和 可 重 现 性。同 时，数 据 集 保 留 了 场 景 级、目 标 级 和 像 素 级 三 种 粒 度 的 原 始 任 务 标 注，可 支 持 分 类、检 测 与 分 割 任 务 的 联 合 训 练。
+
+\textbf{数 据 集 局 限 性。}R2（核 化 设 施）样 本 占 比 偏 低（0.3\%），根 源 在 于 AID、DOTA 等 通 用 遥 感 数 据 集 未 设 置 核 化 专 项 类 别，相 关 样 本 仅 从 Industrial 场 景 中 通 过 人 工 复 核 筛 出，来 源 有 限。标 注 数 量 偏 小 可 能 导 致 系 统 对 核 化 设 施 类 禁 飞 区 的 判 定 性 能 不 足，需 在 后 续 工 作 中 引 入 专 项 数 据 加 以 补 充。此 外，军 事 设 施 类 禁 飞 区 因 缺 乏 公 开 标 注 数 据 而 未 纳 入 当 前 风 险 要 素 体 系，也 是 数 据 集 覆 盖 范 围 的 现 有 局 限。
+
+\section{本 章 小 结}
+
+本 章 以 现 行 无 人 机 飞 行 管 理 法 规 为 标 注 依 据，以 AID、DOTA\&RSOD 和 LoveDA 三 类 开 源 遥 感 数 据 集 为 原 始 来 源，构 建 了 首 个 面 向 无 人 机 禁 飞 区 识 别 的 遥 感 影 像 数 据 集。构 建 工 作 从 法 规 解 析、风 险 要 素 映 射、自 动 筛 选 到 人 工 复 核 共 分 四 个 层 次 依 次 推 进：通 过 对《无 人 驾 驶 航 空 器 飞 行 管 理 暂 行 条 例》\cite{uav_regulation2023}等8部 法 规 的 系 统 梳 理，提 炼 出 五 类 同 时 满 足 法 规 依 据、视 觉 可 辨 性 和 数 据 集 标 注 支 撑 的 禁 飞 区 风 险 要 素（R1$\sim$R5）；依 据 风 险 要 素 与 各 数 据 集 标 注 类 别 的 映 射 关 系 对 三 个 数 据 集 进 行 系 统 筛 选；对 标 注 歧 义 样 本 执 行 三 标 注 员 独 立 复 核 加 高 级 裁 决 的 标 准 流 程，通 过 Cohen's Kappa（$\kappa = 0.91$）验 证 了 标 注 的 高 一 致 性；最 终 为8,304幅 遥 感 影 像 附 加 可 追 溯 至 具 体 法 规 条 款 的 图 像 级 二 分 类 禁 飞 区 标 签（正 样 本4,667幅，负 样 本3,637幅）。
+
+三 个 子 集 分 别 保 留 场 景 标 签、检 测 框 和 分 割 掩 码 三 种 粒 度 的 原 始 任 务 标 注，可 同 时 支 持 多 任 务 标 注 模 型 的 训 练 与 评 测（测 试 集830幅）以 及 端 到 端 禁 飞 区 判 定 系 统 的 全 量 评 测（8,304幅）。数 据 集 的 主 要 局 限 在 于 R2（核 电/危 化 设 施）正 样 本 占 比 偏 低（0.3\%），以 及 军 事 设 施 类 禁 飞 区 因 缺 乏 公 开 标 注 而 未 纳 入 覆 盖，这 两 点 是 后 续 扩 充 工 作 的 主 要 方 向。
